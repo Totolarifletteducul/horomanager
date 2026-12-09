@@ -1,0 +1,35 @@
+PROCHAINE ÉTAPE.
+
+Lis CLAUDE.md et docs/base-de-donnees.txt. Développe l'API PHP (Slim 4) dans api/.
+La base est déjà en place : utilise les fonctions auth_* et Db::pourAtelier().
+
+0. Ajoute au docker-compose.yml un stockage S3-compatible local pour le développement.
+   PAS MinIO (ses images Docker ne sont plus publiées) : vérifie l'état actuel de
+   RustFS, SeaweedFS ou d'une autre alternative maintenue, choisis, et dis-moi pourquoi.
+1. Connexion : POST /api/auth/login (email + mot de passe argon2id via
+   auth_utilisateur_par_email), jeton de rafraîchissement en cookie httpOnly,
+   déconnexion, limite de 5 tentatives par 15 min par IP et par email,
+   réinitialisation du mot de passe par email (Mailpit en dev). Si l'utilisateur a
+   plusieurs ateliers (auth_ateliers_utilisateur), il choisit.
+2. Jetons PowerSync : GET /api/powersync/token renvoie un JWT RS256 de 5 minutes
+   contenant sub (utilisateur), atelier_id, membre_id et role, audience "powersync".
+   Expose GET /api/.well-known/jwks.json (déjà référencé dans docker-compose.yml).
+   Clés générées par un script et stockées dans keys/ (hors Git).
+3. Écritures : POST /api/powersync/upload reçoit le lot de modifications de l'app
+   (PUT, PATCH, DELETE par table). Pour chaque opération : table autorisée, droit du
+   rôle (le comptoir ne supprime pas une facture), Db::pourAtelier(), transaction,
+   colonnes interdites ignorées (atelier_id, numero, totaux). Une erreur métier venant
+   de la base (facture verrouillée, contrôle qualité manquant...) renvoie un message
+   clair en français sans bloquer le reste de la file.
+4. Photos : POST /api/photos/presign renvoie une URL pré-signée d'envoi (et de lecture)
+   vers le stockage S3, clé {atelier_id}/{reparation_id}/{uuid}.jpg, 10 minutes, 10 Mo max.
+5. Portail : GET /api/suivi/{token} appelle portail_suivi() avec une connexion
+   portail_role (variable PORTAIL_DB_PASSWORD), limite de requêtes par IP.
+6. CORS limité aux origines de l'app, journaux sans données personnelles, erreurs JSON
+   uniformes.
+7. Tests PHPUnit : connexion OK et KO, jeton valide et JWKS cohérent, écriture refusée
+   vers un autre atelier, URL pré-signée, portail.
+8. docs/api.txt : liste des routes avec un exemple chacune.
+
+Aucun secret en dur : tout vient du .env (mets à jour .env.example).
+Mets à jour la section Avancement de CLAUDE.md à la fin.

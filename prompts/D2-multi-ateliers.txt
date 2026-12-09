@@ -1,0 +1,17 @@
+Lis CLAUDE.md. Prépare la vente à d'autres ateliers.
+
+- Inscription d'un nouvel atelier (nom, pays, devise, TVA) avec période d'essai et
+  création du compte propriétaire.
+- Invitations de membres par email, gestion des rôles, retrait d'un membre.
+- Paramètres de l'atelier : logo, mentions légales, préfixes de numérotation,
+  tolérances de réglage, modèles d'emails ; catalogue de prestations par défaut à
+  l'inscription.
+- Limites par formule (nombre d'horlogers, volume de photos) stockées en base, sans
+  encore brancher de paiement.
+- Espace super-admin (moi) : liste des ateliers, statut, usage, sans aucun accès aux
+  données de leurs clients.
+- Export complet puis suppression d'un atelier qui résilie (RGPD).
+- Allemand et italien prêts dans les fichiers de traduction.
+
+Hors de ce prompt, à régler avant la première vente : paiement en ligne, conditions
+générales, contrat de sous-traitance RGPD, licence de PowerSync.

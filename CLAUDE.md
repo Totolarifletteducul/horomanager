@@ -1,0 +1,116 @@
+# HoroManager Pro — contexte projet
+
+## Qui je suis
+Horloger rhabilleur. J'utilise chaque jour l'ancienne version de l'app dans mon atelier.
+Je ne suis pas développeur : explique chaque étape, donne les commandes une par une.
+
+## Le produit
+Logiciel de gestion d'atelier SAV horloger. D'abord pour mon atelier, ensuite vendu
+par abonnement à d'autres ateliers européens : multi-ateliers dès la conception.
+Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêtée.
+
+## Vocabulaire métier
+- Réparation (fiche SAV) : une intervention sur une montre, numéro lisible R-2026-0142.
+- Statuts : recue, diagnostic, devis_envoye, attente_pieces, en_reparation,
+  controle_qualite, prete, rendue, annulee (devis refusé, montre rendue sans réparation).
+- Montre : marque, modèle, référence, n° de série, calibre. Une montre revient
+  plusieurs fois : elle a son propre historique.
+- Mesures de réglage (chronocomparateur) : positions CH, CB, PH, PB, PG, PD ;
+  marche en s/j, amplitude en degrés, défaut de repère en ms ; avant et après réparation.
+- Test d'étanchéité : pression en bar, résultat.
+- Prestations : catalogue (révision complète, pile, étanchéité, polissage…)
+  avec prix et temps standard.
+- Garantie de réparation : durée en mois depuis la restitution.
+- Pièces, fournisseurs, commandes fournisseurs.
+
+## Architecture (décidée : ne change rien sans me demander)
+- PostgreSQL 16 + Row Level Security ; chaque table métier a une colonne atelier_id.
+- PowerSync Open Edition auto-hébergé (Docker) : SQLite local dans l'app <-> PostgreSQL.
+- API : PHP 8.3 + Slim 4 (connexion, jetons PowerSync, écritures, URL pré-signées S3,
+  portail client, tâches planifiées).
+- Interface : Vue 3 + TypeScript + Vite, composables @powersync/vue.
+- Bureau : Tauri 2. Mobile : Capacitor + @powersync/capacitor.
+- Photos : stockage S3-compatible (Infomaniak Object Storage en production).
+  Jamais de base64 dans la base. En développement : PAS MinIO (ses images Docker
+  ne sont plus publiées) ; choisir une alternative maintenue (RustFS, SeaweedFS…).
+- Hébergement : VPS Infomaniak, Docker Compose, Caddy pour le HTTPS.
+
+## Conformité nLPD / RGPD (non négociable)
+- Aucun service américain ni CDN externe : pas de Google Fonts, pas de CDN JavaScript,
+  pas d'analytics tiers. Polices et librairies servies localement.
+- Données hébergées en Suisse (Infomaniak).
+- Secrets uniquement dans .env (jamais commité) ; fournir un .env.example.
+- Mots de passe hachés en argon2id. HTTPS partout en production.
+- Chaque client final peut être exporté (JSON) et anonymisé.
+- Journal d'audit des actions sensibles (suppression, statut, facture).
+
+## Règles hors-ligne
+- Toutes les clés primaires sont des UUID générés dans l'app, jamais d'auto-incrément.
+- Les numéros lisibles (fiche, devis, facture) sont attribués par le serveur à la
+  synchro, par atelier et par année. Avant synchro, l'app affiche "provisoire".
+- Une facture émise n'est jamais modifiée ni supprimée : on fait un avoir.
+- Le stock n'est jamais une quantité qu'on modifie : c'est un journal de mouvements
+  (entrée, sortie, réservation, libération, correction) et la quantité est calculée.
+  Deux postes hors-ligne ne peuvent donc pas s'écraser.
+- Dates en timestamptz (UTC) ; affichage dans le fuseau de l'atelier.
+- Montants en centimes (entiers) + code devise (CHF, EUR). Prix unitaires HT.
+
+## Base de données (déjà en place — voir docs/base-de-donnees.txt)
+- Migrations dans db/migrations (0001 à 0011), appliquées par db/migrer.sh.
+- Rôles : horo_api (l'API, soumis à la RLS), powersync_role (réplication),
+  portail_role (page publique, aucune table, seulement portail_suivi()).
+- L'API pose le contexte à chaque transaction : app.atelier_id et app.membre_id
+  (voir api/src/Db.php, méthode pourAtelier). Sans contexte : aucune donnée visible.
+- Numérotation, verrou des factures émises, contrôle qualité obligatoire avant
+  « prête », historique des statuts, audit : faits par des triggers en base.
+- Tests : db/tests/test_securite.sql (12 tests, doivent tous afficher OK).
+
+## Conventions de code
+- Tables et colonnes en français, snake_case (reparations, mesures_reglage, public_token).
+- Interface en français, textes dans des fichiers de traduction (allemand, italien plus tard).
+- Nouvelle évolution de la base = nouvelle migration numérotée ; ne jamais modifier
+  une migration déjà appliquée.
+- Tests : PHPUnit pour l'API, Vitest pour l'interface. Chaque règle métier a un test.
+- Tout démarre avec docker compose ; rien d'installé à la main sur le serveur.
+- Vérifie la documentation actuelle de PowerSync, Tauri et Capacitor avant de les
+  utiliser : ces librairies évoluent vite.
+
+## Structure du dépôt
+    LISEZMOI.txt              (point de départ)
+    CLAUDE.md                 (ce fichier)
+    docker-compose.yml        (développement)
+    .env.example              (modèle des mots de passe -> copier en .env)
+    db/migrations/ db/seed/ db/tests/ db/init/ db/migrer.sh
+    powersync/                (service.yaml, sync-rules.yaml)
+    api/                      (PHP Slim)
+    app/                      (Vue ; Tauri et Capacitor plus tard)
+    prompts/                  (les prompts de chaque étape)
+    docs/                     (procédures pas à pas, en .txt)
+    tools/                    (migration Firebase, scripts)
+    ancien/                   (ancienne app et exports : jamais publiés)
+
+## Ma façon de travailler
+- Windows, PowerShell, Chrome.
+- Commandes une par une (le collage multi-lignes fusionne les lignes dans PowerShell).
+- Le dossier du projet contient des espaces : toujours mettre le chemin entre guillemets.
+- Avant de coder : résume en 5 lignes ce que tu vas faire.
+- Après : liste des fichiers créés ou modifiés, et comment vérifier que ça marche.
+- Procédures à exécuter : en fichiers texte (.txt) dans docs/.
+- Un choix d'architecture absent de ce fichier : demande-moi avant.
+
+## Fonctions déjà conçues (à intégrer, pas à réinventer)
+1. Portail client en lecture seule : public_token UUID sur reparations,
+   fonction SECURITY DEFINER portail_suivi(), rôle restreint portail_role. (Base : fait.)
+2. Relances de retrait : cron PHP + PHPMailer via SMTP Infomaniak,
+   colonnes relance_envoyee_le et nb_relances contre les envois en double.
+3. Étiquettes QR : librairie qrcode, encode l'URL du portail.
+4. Courbe de réglage avant/après : Chart.js double axe, table mesures_reglage.
+
+## Avancement (à mettre à jour par Claude à la fin de chaque étape)
+- [x] A1  Squelette : écrit le 29.11.2026 — à vérifier sur le PC (docs/demarrage.txt)
+- [x] A2  Base, RLS, données de démo : écrit et testé sur PostgreSQL 16 le 29.11.2026
+- [ ] A3  API : connexion, jetons PowerSync, écritures, photos (+ stockage S3 local)
+- [ ] A4  Synchro PowerSync + test des 5 scénarios (PORTE : rien de la phase B avant)
+- [ ] B1 … B9
+- [ ] C1  [ ] C2  [ ] C3
+- [ ] D1  [ ] D2

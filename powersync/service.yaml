@@ -1,0 +1,31 @@
+# =====================================================================
+# Configuration du service PowerSync (Open Edition, auto-hébergé)
+# Les valeurs !env viennent de docker-compose.yml (préfixe PS_ obligatoire).
+# =====================================================================
+
+telemetry:
+  disable_telemetry_sharing: true
+
+# Source : la base principale (réplication logique, publication « powersync »)
+replication:
+  connections:
+    - type: postgresql
+      uri: !env PS_DATA_SOURCE_URI
+      sslmode: disable          # réseau Docker interne ; en production : verify-full
+
+# Stockage interne de PowerSync : une base Postgres séparée
+storage:
+  type: postgresql
+  uri: !env PS_STORAGE_URI
+  sslmode: disable
+
+port: 8080
+
+# Ce que chaque appareil reçoit
+sync_config:
+  path: sync-rules.yaml
+
+# Authentification : PowerSync vérifie les jetons signés par notre API
+client_auth:
+  jwks_uri: !env PS_JWKS_URL
+  audience: ['powersync-dev', 'powersync']

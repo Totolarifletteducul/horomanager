@@ -1,0 +1,12 @@
+DOSSIER « ancien »
+=================
+
+Déposez ici votre application actuelle (horomanager-pro.html) et, plus tard,
+l'export JSON de vos données Firebase.
+
+Ces fichiers servent à :
+  - vérifier qu'aucune fonction de l'ancienne app n'est oubliée ;
+  - préparer la migration des données (étape C1).
+
+Ils contiennent des données réelles de clients : ils sont exclus de Git
+(voir .gitignore) et ne doivent jamais être publiés.

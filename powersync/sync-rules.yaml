@@ -1,0 +1,39 @@
+# =====================================================================
+# Règles de synchronisation : chaque appareil reçoit UNIQUEMENT les
+# données de son atelier. L'atelier vient du jeton signé par l'API
+# (champ atelier_id) : l'appareil ne peut pas le choisir lui-même.
+#
+# Format « bucket_definitions » (Sync Rules). PowerSync propose aussi le
+# format plus récent « Sync Streams » : la bascule sera faite à l'étape A4
+# après vérification de la documentation du moment.
+#
+# Non synchronisés : utilisateurs (mots de passe), audit_log, compteurs.
+# =====================================================================
+
+bucket_definitions:
+  atelier:
+    parameters: SELECT request.jwt() ->> 'atelier_id' AS atelier_id
+    data:
+      - SELECT * FROM ateliers               WHERE id = bucket.atelier_id
+      - SELECT * FROM membres                WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM clients                WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM montres                WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM prestations            WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM reparations            WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM reparation_statuts     WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM temps_passes           WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM devis                  WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM devis_lignes           WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM factures               WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM facture_lignes         WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM avoirs                 WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM avoir_lignes           WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM paiements              WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM fournisseurs           WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM pieces                 WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM mouvements_stock       WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM commandes_fournisseurs WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM commande_lignes        WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM mesures_reglage        WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM tests_etancheite       WHERE atelier_id = bucket.atelier_id
+      - SELECT * FROM photos                 WHERE atelier_id = bucket.atelier_id

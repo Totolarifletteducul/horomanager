@@ -1,0 +1,17 @@
+Lis CLAUDE.md. Écris l'outil de migration de mon ancienne app Firebase vers la nouvelle base.
+L'ancienne app est dans ancien/horomanager-pro.html (lis-la pour connaître la structure).
+
+1. Explique-moi comment exporter mes données Firestore (montres et réparations, clients,
+   stock, fournisseurs) en JSON, sans rien supprimer côté Firebase.
+2. Script dans tools/migration/ qui lit cet export et :
+   - crée clients, montres (déduites des réparations : même marque + même n° de série =
+     même montre), réparations, historiques de statut, pièces, fournisseurs ;
+   - convertit les photos base64 en fichiers envoyés vers le stockage S3 ;
+   - reprend les commandes fournisseurs stockées en localStorage (explique-moi comment
+     les exporter depuis Chrome) ;
+   - garde l'ancien identifiant Firebase dans la colonne legacy_id.
+3. Mode "essai à blanc" qui affiche ce qui serait importé sans rien écrire, puis un
+   rapport : nombre d'éléments par table, lignes rejetées et pourquoi.
+4. Relançable sans créer de doublons.
+5. docs/bascule.txt : procédure du jour J (export final, import, contrôles, arrêt de
+   Firebase), prévue un jour de fermeture de l'atelier.

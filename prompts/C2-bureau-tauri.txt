@@ -1,0 +1,13 @@
+Lis CLAUDE.md. Emballe l'app en application de bureau avec Tauri 2.
+
+- Ajoute Tauri à app/ sans dupliquer le code Vue. Vérifie dans la doc actuelle comment
+  le SDK Web de PowerSync (SQLite WASM) se comporte dans la webview de Tauri sous Windows
+  et macOS ; si un SQLite natif est préférable, explique-moi le choix avant de coder.
+- Impression directe des bons et des étiquettes (imprimante d'étiquettes type Dymo
+  ou Brother).
+- Mise à jour automatique (updater Tauri) avec mises à jour signées ; serveur de mises
+  à jour = un dossier statique sur le VPS.
+- Installeurs Windows et macOS, icône HoroManager.
+- docs/bureau.txt : construire et publier une nouvelle version, pas à pas sous Windows.
+- Liste ce que je dois acheter ou créer de mon côté (certificat de signature Windows,
+  compte Apple Developer).

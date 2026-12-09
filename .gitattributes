@@ -1,0 +1,7 @@
+# Fins de ligne Unix pour les fichiers lus par Linux (Docker).
+# Sans cela, Windows peut ajouter des retours chariot qui cassent les scripts.
+*.sh    text eol=lf
+*.sql   text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+Dockerfile text eol=lf

@@ -1,0 +1,20 @@
+Lis CLAUDE.md. Prépare la mise en production sur un VPS Infomaniak (Ubuntu LTS).
+Remplace [DOMAINE] par mon nom de domaine (demande-le-moi).
+
+1. docker-compose.prod.yml : postgres, powersync (+ son stockage), api, cron, caddy
+   (HTTPS automatique) ; aucun port ouvert sauf 80, 443 et SSH ; images versionnées ;
+   redémarrage automatique ; limites mémoire ; CHARGER_DEMO=0.
+2. Sous-domaines : app.[DOMAINE] (app web), api.[DOMAINE], sync.[DOMAINE] (PowerSync),
+   suivi.[DOMAINE] (portail client).
+3. Photos : bascule du stockage local vers Infomaniak Object Storage, par le .env uniquement.
+4. docs/serveur-installation.txt, commande par commande depuis mon PC Windows : clé SSH,
+   première connexion, utilisateur non-root, pare-feu (22, 80, 443), fail2ban, mises à
+   jour de sécurité automatiques, installation de Docker, premier déploiement.
+5. Déploiement d'une nouvelle version : script deploy.sh (git pull, db/migrer.sh,
+   redémarrage) et procédure de retour arrière.
+6. Sauvegardes : pg_dump chiffré chaque nuit vers un bucket Object Storage séparé,
+   rétention 30 jours, et procédure de restauration testée sur une base vide.
+7. Surveillance : alerte email si l'API ou PowerSync ne répond plus, ou si le disque
+   dépasse 80 %.
+8. Checklist avant ouverture : secrets changés, comptes de démo absents, CORS, en-têtes
+   de sécurité, db/tests/test_securite.sql et test S5 de l'étape A4 refaits en production.

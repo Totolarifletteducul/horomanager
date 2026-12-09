@@ -1,0 +1,13 @@
+Lis CLAUDE.md. Gestion des photos.
+
+- Photo depuis la caméra (téléphone, tablette) ou glisser-déposer (PC).
+- Compression avant envoi (2000 px max, JPEG qualité 80 %), suppression des données
+  de localisation (EXIF).
+- Hors-ligne : photo gardée localement et mise en file ; envoi vers S3 par URL pré-signée
+  dès le retour du réseau. Utilise le système de pièces jointes de PowerSync si la
+  version actuelle du SDK JavaScript le propose, sinon une file maison.
+- En base : seulement la clé S3, le type (réception, diagnostic, après, pièce), la légende.
+- Galerie par réparation, comparaison avant/après côte à côte, photos de réception
+  imprimables sur le bon de dépôt.
+- Les photos "réception" ne peuvent pas être supprimées par le rôle comptoir :
+  elles prouvent l'état de la montre au dépôt.

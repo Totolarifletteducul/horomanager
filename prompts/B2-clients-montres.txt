@@ -1,0 +1,14 @@
+Lis CLAUDE.md. Module Clients et Montres.
+
+- Liste des clients avec recherche instantanée (nom, téléphone, email). Fiche client :
+  coordonnées, montres, historique des réparations, total dépensé, consentement aux relances.
+- Création rapide d'un client depuis la réception, sans quitter le formulaire.
+- Détection de doublons à la saisie (même téléphone ou même email).
+- Quand je choisis un client dans un formulaire, ses coordonnées se remplissent seules.
+- Fiche montre : marque (liste + saisie libre), modèle, référence, n° de série, calibre ;
+  historique de ses réparations ; alerte si une réparation précédente est encore sous garantie.
+- Recherche par n° de série : une montre qui revient est retrouvée en 2 secondes.
+- RGPD : boutons "Exporter les données du client" (JSON) et "Anonymiser" (garde
+  réparations et factures pour la comptabilité, efface les données personnelles),
+  avec confirmation.
+- Tests Vitest de la recherche et de la détection de doublons.

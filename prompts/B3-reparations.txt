@@ -1,0 +1,27 @@
+Lis CLAUDE.md. Module Réparations, le cœur de l'atelier.
+
+Réception au comptoir (objectif : moins de 2 minutes) :
+- Une seule page : client (recherche ou création), montre (existante ou nouvelle),
+  demande du client, état à la réception en cases à cocher (rayures boite, verre,
+  bracelet, couronne, fonctionne, étanchéité annoncée, accessoires laissés : écrin,
+  papiers, maillons), 1 à 6 photos, date promise proposée selon la prestation, prix estimé.
+- Bon de dépôt A5 imprimable avec QR code du portail client, case "conditions acceptées",
+  et étiquette QR pour le sachet ou la boite de la montre.
+
+Suivi :
+- Vue tableau par statut avec glisser-déposer, et vue liste filtrable (statut, horloger,
+  marque, en retard).
+- Chaque changement de statut est historisé (la base le fait déjà) ; commentaire facultatif.
+- Fiche réparation en onglets : résumé, diagnostic, devis, travaux et temps, pièces,
+  mesures, photos, historique.
+- Chronomètre de temps passé par horloger (démarrer / arrêter), pour comparer temps réel
+  et temps vendu.
+- Pièce utilisée -> mouvement de stock "réservation", puis "libération" + "sortie" à la clôture.
+- Statut "attente pièces" relié à une commande fournisseur.
+- Retour sous garantie : nouvelle réparation liée à l'originale, facturée 0 par défaut.
+- Contrôle qualité obligatoire avant "prête" (la base le refuse sinon) : liste à cocher
+  (marche, amplitude, étanchéité, propreté, fonctions).
+- Scan d'une étiquette QR (caméra ou douchette USB) -> ouvre directement la fiche.
+
+Alertes visibles : date promise dépassée, bloquée depuis plus de N jours dans le même
+statut (N réglable), devis sans réponse depuis 7 jours, montre prête non retirée.

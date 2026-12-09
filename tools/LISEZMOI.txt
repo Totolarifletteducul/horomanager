@@ -1,0 +1,5 @@
+DOSSIER « tools »
+=================
+
+Scripts d'outillage. L'outil de migration des données Firebase arrivera ici à
+l'étape C1 (prompts/C1-migration-firebase.txt).

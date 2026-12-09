@@ -1,0 +1,51 @@
+HOROMANAGER PRO — COMMENCER ICI
+===============================
+Créé le 29.11.2026.
+
+
+CE QUI EST DÉJÀ FAIT
+--------------------
+A1  Squelette du projet : Docker (PostgreSQL, PowerSync, API PHP, boîte mail de
+    test), interface Vue de vérification.          -> à vérifier sur votre PC
+A2  Base de données complète : 25 tables, sécurité entre ateliers, numérotation
+    des fiches et factures, verrou des factures émises, données de démo.
+    Testée sur PostgreSQL 16 : 12 tests de sécurité sur 12 réussis.
+
+
+CE QUE VOUS FAITES MAINTENANT
+-----------------------------
+1. docs/prerequis.txt   -> installer les outils et débloquer Docker
+2. docs/demarrage.txt   -> démarrer le projet et vérifier que tout répond
+3. Me dire le résultat (ou me coller les messages d'erreur).
+
+Ensuite viendra l'étape A3 (l'API), puis A4 : le test de synchronisation
+hors-ligne, la PORTE avant de construire les écrans de l'atelier.
+
+
+CE QU'IL Y A DANS LE DOSSIER
+----------------------------
+LISEZMOI.txt          ce fichier
+CLAUDE.md             le contexte complet du projet, relu par Claude à chaque séance
+                      (section « Avancement » = où on en est)
+docker-compose.yml    le serveur local (démarre tout en une commande)
+.env.example          modèle des mots de passe -> à copier en .env (voir démarrage)
+db/                   la base : migrations, données de démo, tests de sécurité
+powersync/            la configuration de la synchronisation hors-ligne
+api/                  l'API PHP
+app/                  l'interface (Vue)
+prompts/              un fichier par étape (A1 à D2) + prompts outils
+docs/                 les procédures pas à pas
+tools/                scripts (migration Firebase plus tard)
+ancien/               déposez ici horomanager-pro.html (jamais publié)
+
+
+DEUX FAÇONS DE CONTINUER
+------------------------
+- Ici, dans la conversation Claude reliée à ce dossier : j'écris les fichiers,
+  vous lancez les commandes et me donnez le résultat.
+- Avec Claude Code ouvert sur ce dossier : collez le prompt de l'étape
+  (dossier prompts/) ; Claude Code peut lancer les commandes lui-même.
+
+
+COMPTES DE DÉMO (développement uniquement) — mot de passe : demo1234
+  proprio@demo.local, horloger@demo.local, comptoir@demo.local, annecy@demo.local

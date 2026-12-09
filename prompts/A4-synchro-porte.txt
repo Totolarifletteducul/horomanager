@@ -1,0 +1,22 @@
+Lis CLAUDE.md. Configure PowerSync et prouve que la synchronisation tient.
+
+1. Règles de synchro : powersync/sync-rules.yaml existe déjà (un bucket par atelier,
+   filtré par l'atelier_id du JWT). Vérifie dans la doc actuelle s'il faut passer au
+   format Sync Streams ; si oui, convertis et explique-moi la différence.
+2. Dans app/ : SDK PowerSync Web, schéma côté client (miroir des tables synchronisées),
+   connecteur (fetchCredentials -> /api/powersync/token, uploadData -> /api/powersync/upload),
+   page de test : liste des réparations, bouton "ajouter une réparation de test",
+   indicateur en ligne / hors-ligne / modifications en attente.
+3. Écris docs/test-synchro.txt avec ce protocole, puis guide-moi pour l'exécuter :
+   - S1 : création sur le poste A -> visible sur le poste B (deux navigateurs) en moins de 5 s
+   - S2 : A hors-ligne (F12 > Network > Offline), 3 créations, retour en ligne -> tout remonte
+   - S3 : A et B hors-ligne modifient la même réparation (champs différents, puis le même
+     champ) -> résultat prévisible et documenté
+   - S4 : fermeture de l'app hors-ligne, réouverture -> données locales intactes, synchro
+     à la reconnexion
+   - S5 : un utilisateur de l'atelier B ne reçoit jamais une ligne de l'atelier A
+   - Bonus : le numéro "provisoire" est remplacé par le numéro serveur après synchro
+4. Pour chaque scénario : ce que je dois voir, et quoi faire si ce n'est pas le cas.
+
+Ne passe à rien d'autre tant que les 5 scénarios ne sont pas validés.
+C'est la PORTE : aucune étape B ne commence avant.

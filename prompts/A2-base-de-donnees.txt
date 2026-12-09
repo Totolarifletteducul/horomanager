@@ -1,0 +1,16 @@
+DÉJÀ FAIT par Claude le 29.11.2026 (voir CLAUDE.md, section Avancement).
+Gardé pour référence ou pour refaire l'étape.
+
+Lis CLAUDE.md. Écris les migrations SQL du schéma complet dans db/migrations/ et un jeu
+de données de démo dans db/seed/.
+
+Tables (toutes avec id uuid, atelier_id, created_at, updated_at, RLS activée) :
+ateliers, utilisateurs, membres, clients, montres, reparations, reparation_statuts,
+prestations, temps_passes, devis, factures, avoirs (+ lignes), paiements, pieces,
+mouvements_stock (+ vue de stock), fournisseurs, commandes_fournisseurs (+ lignes),
+mesures_reglage, tests_etancheite, photos, audit_log.
+
+Exigences : RLS par app.atelier_id ; numérotation par triggers (R-, D-, F-), sans trou
+pour les factures ; facture émise non modifiable ; triggers updated_at et audit ;
+index ; données de démo (2 ateliers, 3 membres, 20 clients, 30 montres, 40 réparations) ;
+script de test SQL qui prouve que l'atelier A ne voit rien de l'atelier B.

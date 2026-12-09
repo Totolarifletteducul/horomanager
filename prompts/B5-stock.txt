@@ -1,0 +1,13 @@
+Lis CLAUDE.md. Module Stock, Fournisseurs et Commandes.
+
+- Stock calculé depuis mouvements_stock (même calcul que la vue stock_disponible) :
+  disponible, réservé, à commander. Jamais de quantité modifiée directement.
+- Fiche pièce : références, calibres compatibles, emplacement (tiroir, casier),
+  fournisseurs et prix, historique des mouvements.
+- Recherche par calibre : "quelles pièces ai-je pour un ETA 2824 ?".
+- Alertes de seuil et proposition de commande groupée par fournisseur.
+- Commandes fournisseurs en base (plus jamais en localStorage) : brouillon -> envoyée
+  (email PDF) -> reçue partiellement -> reçue. La réception crée les entrées de stock
+  et débloque les réparations en "attente pièces".
+- Inventaire : saisie des quantités comptées -> mouvements de correction.
+- Valeur du stock au prix d'achat, visible par le propriétaire seulement.

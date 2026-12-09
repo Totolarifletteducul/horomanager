@@ -1,0 +1,21 @@
+DÉJÀ FAIT par Claude le 29.11.2026 (voir CLAUDE.md, section Avancement).
+Gardé pour référence ou pour refaire l'étape.
+
+Lis CLAUDE.md. Crée le squelette du dépôt HoroManager Pro selon la structure décrite.
+
+1. docker-compose.yml de développement avec :
+   - postgres 16 configuré pour la réplication logique (wal_level=logical), volume
+     persistant, script d'init qui crée la base et l'utilisateur de réplication PowerSync ;
+   - powersync (image officielle Open Edition), config dans powersync/ ;
+     pour son stockage interne, suis ce que recommande la doc actuelle (Postgres ou MongoDB) ;
+   - api : PHP 8.3 avec le dossier api/ monté ;
+   - mailpit pour intercepter les emails en développement.
+2. .env.example avec toutes les variables, aucun mot de passe en dur ; .gitignore
+   (.env, node_modules, vendor, builds).
+3. app/ : projet Vite + Vue 3 + TypeScript qui affiche "HoroManager Pro — OK".
+4. api/ : projet Slim 4 avec GET /api/health qui répond {"status":"ok"} après avoir
+   vérifié la connexion à PostgreSQL.
+5. docs/demarrage.txt : démarrer tout le projet sous Windows, commande par commande.
+
+Ne crée encore aucune table métier. À la fin, donne-moi les commandes de démarrage
+et de vérification, une par une.

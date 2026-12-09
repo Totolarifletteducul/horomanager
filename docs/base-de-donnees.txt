@@ -1,0 +1,82 @@
+LA BASE DE DONNÉES EN BREF
+==========================
+
+Testée le 29.11.2026 sur PostgreSQL 16 : 11 migrations appliquées, données de
+démo chargées, 12 tests de sécurité passés.
+
+
+LES TABLES
+----------
+Atelier et personnes
+  ateliers                 un atelier client du logiciel (TVA, devise, préfixes, horaires)
+  utilisateurs             les personnes qui se connectent (mot de passe argon2id)
+  membres                  qui travaille dans quel atelier, avec quel rôle
+                           (proprietaire, horloger, comptoir)
+
+Clients et montres
+  clients                  coordonnées, langue, consentement aux relances
+  montres                  marque, modèle, référence, n° de série, calibre ;
+                           une montre a son propre historique de réparations
+
+Atelier SAV
+  prestations              catalogue : prix HT, temps standard, garantie
+  reparations              la fiche SAV : statut, dates, état à la réception,
+                           diagnostic, contrôle qualité, garantie, jeton du portail
+  reparation_statuts       historique automatique de chaque changement de statut
+  temps_passes             chronomètre par horloger (temps réel vs temps vendu)
+  mesures_reglage          chronocomparateur : 6 positions, avant / après
+  tests_etancheite         pression, résultat
+  photos                   seulement la clé du fichier dans le stockage S3
+
+Ventes
+  devis + devis_lignes     numéro à la création, totaux figés à l'envoi
+  factures + facture_lignes   numéro et totaux attribués à l'émission, puis verrou
+  avoirs + avoir_lignes    la seule façon de corriger une facture émise
+  paiements                espèces, carte, virement, TWINT ; acomptes possibles
+
+Stock
+  fournisseurs, pieces
+  mouvements_stock         journal : entrée, sortie, réservation, libération, correction
+  stock_disponible (vue)   stock calculé : physique, réservé, disponible, à commander
+  commandes_fournisseurs + commande_lignes
+
+Technique
+  audit_log                qui a modifié ou supprimé quoi (factures, paiements, clients...)
+  compteurs                numérotation sans trou, par atelier et par année
+  migrations_appliquees    liste des migrations déjà passées
+
+
+LES RÈGLES QUE LA BASE FAIT RESPECTER TOUTE SEULE
+-------------------------------------------------
+1. Chaque atelier ne voit et n'écrit que ses propres données (RLS).
+2. On ne peut pas relier une montre d'un atelier à un client d'un autre.
+3. Les numéros (R-, D-, F-, A-, C-) sont attribués par le serveur ; l'app ne
+   peut ni les choisir ni les « sauter ».
+4. Une facture émise ne se modifie plus et ne se supprime pas.
+5. Une réparation ne passe pas « prête » sans contrôle qualité validé.
+6. Un mouvement de stock ne se modifie pas : on ajoute une correction.
+7. Le portail client ne voit aucune table : seulement le suivi d'un jeton,
+   sans nom ni téléphone, et plus rien 180 jours après restitution.
+8. L'API ne lit jamais les mots de passe directement.
+
+
+LES COMPTES DE DÉMO (développement uniquement)
+----------------------------------------------
+Mot de passe pour tous : demo1234
+  proprio@demo.local     Atelier Démo Genève, propriétaire
+  horloger@demo.local    Atelier Démo Genève, horloger
+  comptoir@demo.local    Atelier Démo Genève, comptoir
+  annecy@demo.local      Atelier Démo Annecy, propriétaire
+
+Pour démarrer sans démo : mettre CHARGER_DEMO=0 dans .env, puis
+docker compose down -v et docker compose up -d.
+
+
+AJOUTER UNE ÉVOLUTION DE LA BASE
+--------------------------------
+1. Créer un nouveau fichier dans db/migrations, numéro suivant
+   (ex. 0012_ma_modification.sql). Ne jamais modifier un fichier existant.
+2. L'appliquer :
+       docker compose exec postgres bash /db/migrer.sh
+3. Relancer les tests :
+       docker compose exec -T postgres psql -U postgres -d horomanager -f /db/tests/test_securite.sql

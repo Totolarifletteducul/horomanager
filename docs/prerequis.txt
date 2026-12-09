@@ -1,0 +1,55 @@
+PRÉREQUIS — À FAIRE UNE SEULE FOIS
+==================================
+
+1. LOGICIELS À INSTALLER (gratuits)
+-----------------------------------
+- Git : https://git-scm.com
+- Node.js, version LTS : https://nodejs.org
+- Docker Desktop : https://www.docker.com/products/docker-desktop
+- Claude Code (onglet Code de l'app Claude de bureau), pour faire exécuter
+  les étapes suivantes directement dans ce dossier.
+
+Plus tard seulement :
+- Rust + Visual Studio C++ Build Tools (étape C2, application de bureau Tauri)
+- Android Studio (étape C3, application mobile)
+
+Vérifier dans PowerShell (une ligne à la fois) :
+
+    git --version
+    node --version
+    docker --version
+
+
+2. DÉBLOQUER DOCKER (« virtualization not detected »)
+-----------------------------------------------------
+Voie 1 — sur le PC (recommandée)
+
+  a) Ouvrez PowerShell EN ADMINISTRATEUR (clic droit > Exécuter en tant
+     qu'administrateur), puis tapez :
+
+         wsl --install
+
+  b) Redémarrez le PC.
+
+  c) Si Docker affiche encore « virtualization not detected » : au démarrage
+     du PC, entrez dans le BIOS/UEFI (touche F2, Suppr ou F10 selon la marque),
+     activez « Intel VT-x » (ou « AMD-V » / « SVM »), enregistrez, redémarrez.
+
+  d) Vérifiez :
+
+         docker run hello-world
+
+     La réponse doit contenir « Hello from Docker! ».
+
+Voie 2 — faire tourner le serveur sur le VPS Infomaniak
+
+  Docker y fonctionne sans réglage de virtualisation. Seule l'interface tourne
+  sur le PC. Il faut alors louer le VPS dès maintenant : dites-le-moi et je
+  prépare la procédure (étape D1, partie serveur).
+
+
+3. RÉFLEXES POWERSHELL
+----------------------
+- Une commande par ligne : le collage de plusieurs lignes les fusionne.
+- Le dossier du projet contient des espaces : chemin TOUJOURS entre guillemets.
+- Ne jamais travailler dans C:\Windows\system32 (dossier protégé).

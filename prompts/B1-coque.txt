@@ -1,0 +1,14 @@
+Lis CLAUDE.md. Construis la coque de l'application Vue dans app/.
+
+- Écran de connexion, session, déconnexion ; choix de l'atelier si l'utilisateur en a plusieurs.
+- Mise en page : barre latérale (Tableau de bord, Réparations, Clients, Montres,
+  Devis & factures, Stock, Fournisseurs, Paramètres), barre du haut avec recherche globale
+  (Ctrl+K) et indicateur de synchro (en ligne, hors-ligne, n modifications en attente).
+- Routeur, une page vide par module, droits par rôle (le comptoir ne voit ni les marges
+  ni les paramètres).
+- Petits composants maison : boutons, champs, sélecteur avec recherche, tableau triable,
+  badge de statut (une couleur par statut), fenêtre modale, notifications.
+- Lisible à l'établi : texte de 16 px minimum, gros boutons tactiles (tablette et
+  téléphone), mode sombre. Polices servies localement.
+- Textes dans fr.json.
+- Fonctionne entièrement hors-ligne après la première connexion.

@@ -1,0 +1,27 @@
+PROMPTS OUTILS — à utiliser à tout moment. Remplacez ce qui est entre crochets.
+
+=== Corriger un bug ===
+Lis CLAUDE.md. Bug : quand je [ce que je fais], il se passe [ce qui se passe] au lieu
+de [ce que j'attends]. Message d'erreur exact : [coller]. Console Chrome (F12) : [coller].
+Trouve la cause avant de corriger et explique-la en 3 lignes. Corrige au plus petit
+endroit possible, puis ajoute un test qui aurait détecté ce bug.
+
+=== Ajouter une fonction ===
+Lis CLAUDE.md. Je veux [fonction] parce qu'à l'atelier [problème réel].
+Propose d'abord : tables et colonnes touchées (nouvelle migration), écrans, effet sur
+le hors-ligne et sur l'isolation entre ateliers, tests. Attends mon OK avant de coder.
+Ne casse rien de ce qui existe.
+
+=== Revue de sécurité avant une mise en ligne ===
+Lis CLAUDE.md. Fais une revue complète du dépôt comme un auditeur exigeant : fuite de
+données entre ateliers (RLS, règles de synchro, route d'écriture), secrets, injections
+SQL, XSS, droits par rôle, règles nLPD du CLAUDE.md, cas hors-ligne non gérés.
+Classe les problèmes par gravité avec fichier et ligne. Ne corrige rien sans mon accord.
+
+=== Comprendre un morceau du projet ===
+Explique-moi [fichier ou notion] comme à un horloger qui connaît la mécanique mais pas
+l'informatique : à quoi ça sert, ce qui se passerait sans, ce que je dois surveiller.
+
+=== Reprendre après une pause ===
+Lis CLAUDE.md et le dossier docs/. Fais le point : étapes terminées (regarde git log
+et la section Avancement), ce qui reste, et la prochaine étape concrète.

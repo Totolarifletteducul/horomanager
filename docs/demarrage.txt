@@ -1,0 +1,127 @@
+DÉMARRER HOROMANAGER PRO SUR LE PC (Windows, PowerShell)
+=========================================================
+
+Règle : UNE commande par ligne. Tapez-la (ou collez-la seule), Entrée, attendez
+la fin, puis passez à la suivante.
+
+Avant de commencer : Docker Desktop doit être ouvert (icône baleine en bas à
+droite, statut « Engine running »). Sinon, voir docs/prerequis.txt.
+
+
+ÉTAPE 1 — Aller dans le dossier du projet
+-----------------------------------------
+Le chemin contient des espaces : les guillemets sont obligatoires.
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+Vérifiez que vous êtes au bon endroit :
+
+    ls
+
+Vous devez voir : CLAUDE.md, docker-compose.yml, LISEZMOI.txt, db, api, app...
+
+
+ÉTAPE 2 — Créer le fichier des mots de passe (une seule fois)
+--------------------------------------------------------------
+    Copy-Item .env.example .env
+
+    notepad .env
+
+Dans le Bloc-notes : remplacez chaque « changer_..._123 » par un mot de passe
+à vous (lettres et chiffres uniquement), enregistrez, fermez.
+
+
+ÉTAPE 3 — Démarrer le serveur local
+-----------------------------------
+    docker compose up -d
+
+La première fois, Docker télécharge les images : comptez 3 à 10 minutes.
+
+    docker compose ps
+
+Attendu : postgres et powersync-storage « healthy » ; powersync, api et
+mailpit « running » (ou « Up »).
+
+L'API installe ses dépendances au premier démarrage (1 à 2 minutes). Pour
+suivre : docker compose logs -f api   (Ctrl+C pour quitter le suivi)
+C'est prêt quand vous voyez « Development Server ... started ».
+
+
+ÉTAPE 4 — Vérifier l'API et la base
+-----------------------------------
+Ouvrez dans Chrome : http://localhost:8000/api/health
+
+Attendu : {"status":"ok","base":"ok"}
+
+
+ÉTAPE 5 — Lancer les 12 tests de sécurité de la base
+----------------------------------------------------
+    docker compose exec -T postgres psql -U postgres -d horomanager -f /db/tests/test_securite.sql
+
+Attendu : 12 lignes « OK 1 » à « OK 12 », puis « Tous les tests sont passés ».
+
+
+ÉTAPE 6 — Lancer l'interface
+----------------------------
+Il faut Node.js (vérifier : node --version).
+
+    cd app
+
+    npm install
+
+    npm run dev
+
+Ouvrez dans Chrome : http://localhost:5173
+Attendu : « HoroManager Pro — OK », avec API : OK et Base de données : OK.
+Pour arrêter l'interface : Ctrl+C dans PowerShell.
+
+Revenez ensuite au dossier du projet :
+
+    cd ..
+
+
+ÉTAPE 7 — Vérifier PowerSync et la boîte mail de test
+-----------------------------------------------------
+    docker compose logs --tail 50 powersync
+
+Normal à ce stade : des messages sur la réplication qui démarre. Des erreurs
+de « JWKS » ou d'authentification sont NORMALES jusqu'à l'étape A3 (l'API ne
+signe pas encore de jetons).
+
+Boîte mail de test : http://localhost:8025 (vide pour l'instant).
+
+
+ÉTAPE 8 — Sauvegarder l'état avec Git (une seule fois)
+------------------------------------------------------
+    git init
+
+    git add .
+
+    git commit -m "A1 squelette et A2 base de donnees"
+
+
+ARRÊTER ET REDÉMARRER
+---------------------
+Arrêter :                      docker compose down
+Redémarrer :                   docker compose up -d
+Repartir d'une base neuve :    docker compose down -v    (efface les données de démo, puis up -d)
+
+
+PROBLÈMES FRÉQUENTS
+-------------------
+« docker n'est pas reconnu » ou « cannot connect to the Docker daemon »
+  -> Docker Desktop n'est pas lancé. Ouvrez-le, attendez « Engine running ».
+
+« port is already allocated » (5432, 8000, 8080, 8025 ou 1025)
+  -> Un autre logiciel utilise ce port. Dites-moi lequel : je change le port.
+
+Les tests de l'étape 5 échouent sur un mot de passe, ou la base est vide
+  -> La base a été créée avant le fichier .env. Faites :
+     docker compose down -v
+     docker compose up -d
+
+Dans « docker compose logs postgres » : « $'\r': command not found »
+  -> Un éditeur a converti un fichier .sh au format Windows. Prévenez-moi.
+
+L'API répond « vendor/autoload.php not found »
+  -> Elle installe encore ses dépendances : attendez 1 minute et rechargez.

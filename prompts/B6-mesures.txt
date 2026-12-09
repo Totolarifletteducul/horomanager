@@ -1,0 +1,12 @@
+Lis CLAUDE.md. Module Mesures de réglage.
+
+- Saisie rapide au clavier : grille positions (CH, CB, PH, PB, PG, PD) x (marche s/j,
+  amplitude, défaut de repère ms), pour "avant" et "après". Tab passe à la case suivante.
+- Calculs automatiques : marche moyenne, écart maximal entre positions, chute d'amplitude
+  entre positions à plat et pendues.
+- Courbe avant/après Chart.js double axe : intègre la fonction déjà conçue.
+- Tolérances configurables par profil (standard atelier, chronomètre...) avec code
+  couleur dans / hors tolérance.
+- Test d'étanchéité : pression, résultat.
+- Les mesures "après" figurent sur le bon de restitution et dans le portail client.
+- Prépare un import CSV pour les fichiers exportés par un chronocomparateur.

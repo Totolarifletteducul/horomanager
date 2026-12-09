@@ -1,0 +1,21 @@
+# Secrets
+.env
+keys/
+*.pem
+
+# Dépendances et builds
+node_modules/
+vendor/
+dist/
+app/src-tauri/target/
+app/android/
+app/ios/
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db
+
+# Ancienne app et exports Firebase (données réelles de clients)
+ancien/*
+!ancien/LISEZMOI.txt

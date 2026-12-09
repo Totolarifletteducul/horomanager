@@ -1,0 +1,10 @@
+Lis CLAUDE.md. Version mobile (Android d'abord, puis iOS) avec Capacitor.
+
+- Ajoute Capacitor à app/ et utilise @powersync/capacitor (SQLite natif). Vérifie
+  l'état de sa version actuelle et ses limitations : il était encore en bêta.
+- Écrans adaptés au téléphone : scanner un QR -> fiche réparation, photos, changement de
+  statut, saisie des mesures, consultation d'un client. Pas de facturation sur téléphone.
+- Scan QR avec la caméra via un plugin Capacitor maintenu.
+- Build Android (APK de test, puis AAB pour le Play Store), puis iOS.
+- docs/mobile.txt : étapes de build et de publication, et ce qu'il me faut (compte Google
+  Play, compte Apple Developer, un Mac ou un service de build pour iOS).

@@ -1,0 +1,12 @@
+Lis CLAUDE.md. Intègre les fonctions déjà conçues :
+
+1. Portail client : page publique /suivi/{public_token} qui affiche ce que renvoie
+   GET /api/suivi/{token} (fonction portail_suivi déjà en base) : marque et modèle,
+   statut sur une frise, date promise, devis (lecture), mesures après réparation,
+   adresse et horaires de l'atelier. Jeton révocable (nouveau public_token),
+   page non indexée.
+2. Relances : cron PHP dans un conteneur dédié, PHPMailer + SMTP Infomaniak (Mailpit
+   en dev). Relance "montre prête" à J+7, J+30 et J+90 (réglable), seulement si
+   consentement_relances, colonnes relance_envoyee_le et nb_relances pour ne jamais
+   envoyer deux fois. Modèles d'emails dans la langue du client.
+3. Emails de changement de statut ("devis prêt", "montre prête"), activables par atelier.

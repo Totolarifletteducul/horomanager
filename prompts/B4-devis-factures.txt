@@ -1,0 +1,15 @@
+Lis CLAUDE.md. Module Devis, Factures et Paiements.
+
+- Devis depuis une réparation : lignes prestation (catalogue), pièces (stock, prix de
+  vente), lignes libres, remise ; TVA selon les paramètres de l'atelier. Montants en
+  centimes ; total CHF arrondi aux 5 centimes à l'affichage.
+- Statuts : brouillon -> envoyé -> accepté / refusé / expiré. Envoi par email avec PDF ;
+  date et mode d'acceptation notés (comptoir, email, téléphone).
+- Devis refusé : la réparation passe "annulee", avec frais de diagnostic en option.
+- Facture depuis le devis accepté ou les travaux réels. Numéro attribué par le serveur
+  à l'émission ; avant synchro, le PDF porte "PROVISOIRE" et ne peut pas être envoyé.
+- Facture émise verrouillée (la base le garantit) ; une correction passe par un avoir.
+- Paiements : espèces, carte, virement, TWINT ; paiement partiel ; acompte à la réception.
+- PDF générés dans l'app, sans service externe : logo, mentions légales, QR-facture
+  suisse si l'atelier est en Suisse.
+- Liste des impayés et export CSV pour la comptabilité.

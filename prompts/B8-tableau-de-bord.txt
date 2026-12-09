@@ -1,0 +1,15 @@
+Lis CLAUDE.md. Tableau de bord et recherche globale.
+
+Tableau de bord (calculé sur la base locale, à jour même hors-ligne) :
+- Montres à l'atelier par statut, en retard, prêtes non retirées (avec nombre de jours).
+- Charge par horloger : réparations en cours, heures estimées restantes.
+- Délai moyen réception -> restitution sur 30 jours.
+- Chiffre d'affaires du mois, panier moyen, taux d'acceptation des devis, temps vendu
+  vs temps réel par prestation (propriétaire uniquement).
+- Marques et calibres les plus fréquents.
+- Liste "à faire aujourd'hui" : devis à relancer, pièces à commander, clients à appeler.
+
+Recherche globale (Ctrl+K) : n° de fiche, n° de série, nom, téléphone, référence
+de pièce, résultats en moins de 200 ms grâce à la base locale.
+
+Export CSV et JSON de toutes les données de l'atelier (portabilité RGPD).
