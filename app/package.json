@@ -16,10 +16,12 @@
     "@powersync/shared-internals": "^1.6.1",
     "@powersync/vue": "^0.7.0",
     "@powersync/web": "^2.7.2",
+    "qrcode": "^1.5.4",
     "vue": "^3.5.0",
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",

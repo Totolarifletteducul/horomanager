@@ -17,6 +17,7 @@ declare module 'vue-router' {
     menu?: boolean            // affichée dans le menu de gauche
     roles?: readonly Role[]   // absent = tous les rôles
     public?: boolean          // accessible sans être connecté
+    seule?: boolean           // affichée sans la coque (impression)
   }
 }
 
@@ -24,8 +25,12 @@ export const routes: RouteRecordRaw[] = [
   { path: '/connexion', name: 'connexion', component: () => import('./pages/PageConnexion.vue'), meta: { public: true } },
   { path: '/', name: 'tableau-de-bord', component: () => import('./pages/PageTableauDeBord.vue'),
     meta: { titre: 'menu.tableauDeBord', icone: LayoutDashboard, menu: true } },
-  { path: '/reparations', name: 'reparations', component: () => import('./pages/PageModule.vue'),
-    props: { module: 'reparations' }, meta: { titre: 'menu.reparations', icone: Wrench, menu: true } },
+  { path: '/reparations', name: 'reparations', component: () => import('./pages/PageReparations.vue'),
+    meta: { titre: 'menu.reparations', icone: Wrench, menu: true } },
+  { path: '/reparations/nouvelle', name: 'reception', component: () => import('./pages/PageReception.vue') },
+  { path: '/reparations/:id', name: 'reparation', component: () => import('./pages/PageReparation.vue'), props: true },
+  { path: '/reparations/:id/bon', name: 'impression', component: () => import('./pages/PageImpression.vue'), props: true,
+    meta: { seule: true } },
   { path: '/clients', name: 'clients', component: () => import('./pages/PageClients.vue'),
     meta: { titre: 'menu.clients', icone: Users, menu: true } },
   { path: '/clients/:id', name: 'client', component: () => import('./pages/PageClient.vue'), props: true },

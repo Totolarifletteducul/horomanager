@@ -326,6 +326,7 @@ const reparations = new Table({
   sous_garantie: column.integer,
   controle_qualite: column.text,
   public_token: column.text,
+  commentaire_statut: column.text,
   relance_envoyee_le: column.text,
   nb_relances: column.integer,
   legacy_id: column.text,

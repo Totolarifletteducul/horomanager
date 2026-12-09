@@ -1,7 +1,10 @@
 <script setup lang="ts">
 // Coque : menu + barre du haut + page courante. Ctrl+K ouvre la recherche.
 import { onMounted, onUnmounted, ref } from 'vue'
+import { notifier } from '../../composables/notifications'
+import { useDouchette } from '../../composables/douchette'
 import { t } from '../../i18n'
+import { db } from '../../powersync/db'
 import { sessionExpiree } from '../../powersync/db'
 import { fermerSession } from '../../session'
 import { useRouter } from 'vue-router'
@@ -22,6 +25,13 @@ function raccourci(e: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener('keydown', raccourci))
 onUnmounted(() => window.removeEventListener('keydown', raccourci))
+
+// Bon de dépôt scanné à la douchette : ouvre directement la réparation
+useDouchette(async (jeton) => {
+  const r = await db.getOptional<{ id: string }>('SELECT id FROM reparations WHERE public_token = ?', [jeton])
+  if (r) router.push(`/reparations/${r.id}`)
+  else notifier('erreur', t('reparations.scanInconnu'))
+})
 
 async function reconnecter() {
   if (await fermerSession()) router.push({ name: 'connexion' })

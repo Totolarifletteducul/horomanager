@@ -56,6 +56,7 @@ const colonnes = computed(() => [
         <strong>{{ t('montres.sousGarantie') }}</strong>
         <p>{{ t('montres.sousGarantieDetail', { numero: String(sousGarantie.numero || t('commun.provisoire')), date: formaterDate(String(sousGarantie.fin_garantie)) }) }}</p>
       </div>
+      <Bouton variante="secondaire" @click="router.push(`/reparations/nouvelle?origine=${sousGarantie.id}`)">{{ t('reparations.retourGarantie') }}</Bouton>
     </div>
 
     <div class="grille">

@@ -8,7 +8,7 @@ import { session } from './session'
 
 type Valeurs = Record<string, string | number | null>
 
-const TABLES_AUTORISEES = new Set(['clients', 'montres'])
+const TABLES_AUTORISEES = new Set(['clients', 'montres', 'reparations', 'temps_passes'])
 
 function verifierTable(table: string): void {
   if (!TABLES_AUTORISEES.has(table)) throw new Error(`Table non prévue : ${table}`)

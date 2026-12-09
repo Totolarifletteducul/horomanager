@@ -7,6 +7,7 @@ import BadgeStatut from '../ui/BadgeStatut.vue'
 import Modale from '../ui/Modale.vue'
 import { normaliserSerie } from '../../clients'
 import { t } from '../../i18n'
+import { jetonDepuisScan } from '../../reparations'
 
 const ouverte = defineModel<boolean>('ouverte', { default: false })
 const db = usePowerSync()
@@ -28,8 +29,8 @@ watch(saisie, async (texte) => {
     db.value.getAll<{ id: string; numero: string | null; statut: string; demande_client: string | null; marque: string | null; modele: string | null }>(
       `SELECT r.id, r.numero, r.statut, r.demande_client, m.marque, m.modele
          FROM reparations r LEFT JOIN montres m ON m.id = r.montre_id
-        WHERE r.numero LIKE ?1 OR r.demande_client LIKE ?1 OR m.marque LIKE ?1 OR m.modele LIKE ?1
-        ORDER BY r.created_at DESC LIMIT 8`, [motif]),
+        WHERE r.numero LIKE ?1 OR r.demande_client LIKE ?1 OR m.marque LIKE ?1 OR m.modele LIKE ?1 OR r.public_token = ?2
+        ORDER BY r.created_at DESC LIMIT 8`, [motif, jetonDepuisScan(q) ?? '']),
     db.value.getAll<{ id: string; prenom: string | null; nom: string | null; telephone: string | null; email: string | null }>(
       `SELECT id, prenom, nom, telephone, email FROM clients
         WHERE anonymise_le IS NULL AND (nom LIKE ?1 OR prenom LIKE ?1 OR telephone LIKE ?1 OR email LIKE ?1
@@ -56,7 +57,7 @@ function ouvrir(r: Resultat) {
   ouverte.value = false
   if (r.type === 'clients') router.push(`/clients/${r.id}`)
   else if (r.type === 'montres') router.push(`/montres/${r.id}`)
-  else router.push({ name: 'reparations', query: { id: r.id } })
+  else router.push(`/reparations/${r.id}`)
 }
 
 const groupes = ['reparations', 'clients', 'montres'] as const
