@@ -31,8 +31,8 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
 - Interface : Vue 3 + TypeScript + Vite, composables @powersync/vue.
 - Bureau : Tauri 2. Mobile : Capacitor + @powersync/capacitor.
 - Photos : stockage S3-compatible (Infomaniak Object Storage en production).
-  Jamais de base64 dans la base. En développement : PAS MinIO (ses images Docker
-  ne sont plus publiées) ; choisir une alternative maintenue (RustFS, SeaweedFS…).
+  Jamais de base64 dans la base. En développement : RustFS 1.0 (Apache 2.0, choisi
+  à l'étape A3 ; MinIO est abandonné).
 - Hébergement : VPS Infomaniak, Docker Compose, Caddy pour le HTTPS.
 
 ## Conformité nLPD / RGPD (non négociable)
@@ -107,9 +107,11 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
 4. Courbe de réglage avant/après : Chart.js double axe, table mesures_reglage.
 
 ## Avancement (à mettre à jour par Claude à la fin de chaque étape)
-- [x] A1  Squelette : écrit le 29.11.2026 — à vérifier sur le PC (docs/demarrage.txt)
-- [x] A2  Base, RLS, données de démo : écrit et testé sur PostgreSQL 16 le 29.11.2026
-- [ ] A3  API : connexion, jetons PowerSync, écritures, photos (+ stockage S3 local)
+- [x] A1  Squelette : écrit le 29.11.2026, vérifié sur le PC le 09.12.2026
+- [x] A2  Base, RLS, données de démo : testé le 29.11.2026, vérifié sur le PC le 09.12.2026
+- [x] A3  API : écrite le 09.12.2026, 21 tests PHPUnit OK sur le PC le 09.12.2026.
+          Routes : docs/api.txt. PHPMailer 7.5 (les versions 6 ont des failles).
+          Migration 0012 (sessions, réinitialisation, limites). Stockage photos : RustFS.
 - [ ] A4  Synchro PowerSync + test des 5 scénarios (PORTE : rien de la phase B avant)
 - [ ] B1 … B9
 - [ ] C1  [ ] C2  [ ] C3

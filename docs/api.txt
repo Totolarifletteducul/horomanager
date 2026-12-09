@@ -1,0 +1,138 @@
+L'API HOROMANAGER PRO — LISTE DES ROUTES
+=========================================
+
+Adresse en développement : http://localhost:8000
+Toutes les réponses sont en JSON. En cas d'erreur, toujours la même forme :
+    {"erreur": {"code": "non_authentifie", "message": "Session expirée."}}
+
+Codes d'erreur : requete_invalide (400), non_authentifie (401), interdit (403),
+introuvable (404), trop_de_requetes (429), erreur_serveur (500),
+base_indisponible (503).
+
+Les exemples ci-dessous sont en PowerShell (une commande = une ligne).
+
+
+1. CONNEXION
+------------
+
+POST /api/auth/login
+  Corps : {"email": "...", "mot_de_passe": "..."}
+  Réponse (un seul atelier) :
+    {"jeton_acces": "eyJ...", "expire_dans": 900,
+     "utilisateur": {"id", "prenom", "nom", "nom_affiche", "role", "membre_id"},
+     "atelier": {"id", "nom"}}
+  + un cookie httpOnly « horo_refresh » (30 jours) pour rester connecté.
+  Réponse (plusieurs ateliers) :
+    {"choix_atelier": true, "jeton_choix": "eyJ...", "ateliers": [{"id", "nom", "role"}]}
+  Limite : 5 échecs par 15 minutes, par adresse IP et par email.
+  Exemple :
+    Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/login -ContentType "application/json" -Body '{"email":"proprio@demo.local","mot_de_passe":"demo1234"}'
+
+POST /api/auth/atelier
+  Corps : {"jeton_choix": "...", "atelier_id": "<uuid>"}   (jeton_choix valable 5 min)
+  Réponse : comme un login réussi.
+
+POST /api/auth/refresh
+  Sans corps : lit le cookie horo_refresh, renvoie un nouveau jeton d'accès et
+  remplace le cookie (un cookie ne sert qu'une fois ; s'il resservait, toutes les
+  sessions de la personne sont fermées par sécurité).
+
+POST /api/auth/logout
+  Ferme la session de cet appareil et efface le cookie. Réponse : {"ok": true}
+
+GET /api/auth/moi
+  En-tête : Authorization: Bearer <jeton_acces>
+  Réponse : {"utilisateur_id", "atelier_id", "membre_id", "role"}
+
+POST /api/auth/mot-de-passe/oubli
+  Corps : {"email": "..."}
+  Envoie un lien valable 1 heure (en développement : visible sur http://localhost:8025).
+  Répond toujours la même chose, que le compte existe ou non.
+  Exemple :
+    Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/mot-de-passe/oubli -ContentType "application/json" -Body '{"email":"horloger@demo.local"}'
+
+POST /api/auth/mot-de-passe/reinitialiser
+  Corps : {"jeton": "<reçu par email>", "mot_de_passe": "au moins 10 caractères"}
+  Le lien ne sert qu'une fois ; toutes les sessions ouvertes sont fermées.
+
+
+2. SYNCHRONISATION (POWERSYNC)
+------------------------------
+
+GET /api/.well-known/jwks.json
+  Clé publique de l'API. PowerSync s'en sert pour vérifier nos jetons.
+  À ouvrir dans Chrome : http://localhost:8000/api/.well-known/jwks.json
+
+GET /api/powersync/token
+  En-tête : Authorization: Bearer <jeton_acces>
+  Réponse : {"token": "eyJ...", "endpoint": "http://localhost:8080", "expires_at": "..."}
+  Le jeton dure 5 minutes et contient : sub (utilisateur), atelier_id, membre_id, role.
+  L'atelier vient du serveur : un appareil ne peut pas demander celui d'un autre.
+
+POST /api/powersync/upload
+  En-tête : Authorization: Bearer <jeton_acces>
+  Corps :
+    {"batch": [
+      {"op": "PUT",    "table": "clients", "id": "<uuid>", "data": {"nom": "Dupont"}},
+      {"op": "PATCH",  "table": "reparations", "id": "<uuid>", "data": {"statut": "diagnostic"}},
+      {"op": "DELETE", "table": "photos", "id": "<uuid>"}
+    ]}
+  Réponse :
+    {"nb_ok": 2, "nb_refuses": 1, "resultats": [
+      {"rang": "0", "table": "clients", "op": "PUT", "id": "...", "statut": "ok"},
+      {"rang": "1", "table": "reparations", "op": "PATCH", "id": "...", "statut": "refuse",
+       "message": "Contrôle qualité non validé : la réparation R-2026-0005 ne peut pas passer « prete »"},
+      ...]}
+  Règles :
+  - PUT = créer (ou remplacer), PATCH = modifier, DELETE = supprimer ;
+  - colonnes ignorées si l'app les envoie : atelier_id, numero, totaux, dates
+    techniques, public_token, compteurs de relance ;
+  - droits par rôle : voir api/src/Droits.php (ex. le comptoir ne supprime pas
+    une facture, seul le propriétaire fait des avoirs) ;
+  - une opération refusée n'empêche pas les suivantes ; seule une panne technique
+    (base injoignable) fait échouer tout le lot, que l'app renverra plus tard.
+  500 opérations maximum par lot.
+
+
+3. PHOTOS
+---------
+
+POST /api/photos/presign
+  En-tête : Authorization: Bearer <jeton_acces>
+  Corps : {"reparation_id": "<uuid>", "taille_octets": 250000, "type": "image/jpeg"}
+  Réponse :
+    {"cle": "<atelier>/<reparation>/<uuid>.jpg", "methode": "PUT",
+     "upload_url": "http://localhost:9000/horomanager-photos/...&X-Amz-Signature=...",
+     "entetes": {"Content-Type": "image/jpeg", "Content-Length": "250000"},
+     "lecture_url": "...", "expire_dans": 600}
+  L'app envoie ensuite le fichier avec PUT sur upload_url, avec exactement ces
+  en-têtes, puis enregistre la clé dans la table photos (colonne cle_s3).
+  JPEG uniquement, 10 Mo maximum, adresse valable 10 minutes.
+
+POST /api/photos/lecture
+  Corps : {"cle": "<atelier>/<reparation>/<uuid>.jpg"}
+  Réponse : {"lecture_url": "...", "expire_dans": 600}
+  Refusé (403) si la clé n'est pas celle de votre atelier.
+
+
+4. PORTAIL CLIENT (PUBLIC, SANS CONNEXION)
+------------------------------------------
+
+GET /api/suivi/{jeton}
+  Le jeton est le public_token de la réparation (lien du ticket / QR code).
+  Réponse : numéro, marque, modèle, statut et son libellé, dates, historique,
+  devis envoyé, mesures après réparation, étanchéité, coordonnées de l'atelier.
+  Jamais le nom, le téléphone ni l'email du client. Expire 180 jours après
+  restitution. Limite : 30 consultations par minute et par adresse IP.
+  Exemple : http://localhost:8000/api/suivi/<public_token> dans Chrome.
+
+
+5. DIVERS
+---------
+
+GET /api/health
+  {"status": "ok", "base": "ok"}
+
+CORS : seules les adresses de l'app sont acceptées (variable CORS_ORIGINS).
+Journaux (docker compose logs api) : méthode, chemin, code, durée. Jamais
+d'email, d'adresse IP ni de jeton.

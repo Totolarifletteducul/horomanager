@@ -1,0 +1,113 @@
+TESTER L'ÉTAPE A3 (API) SUR LE PC
+==================================
+
+Règle : UNE commande par ligne dans PowerShell. Attendez la fin avant la suivante.
+Docker Desktop doit être ouvert (« Engine running »).
+
+
+ÉTAPE 1 — Aller dans le dossier du projet
+-----------------------------------------
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+ÉTAPE 2 — Ajouter les identifiants du stockage photos dans .env (une seule fois)
+---------------------------------------------------------------------------------
+Une seule longue ligne :
+
+    Add-Content .env "`nS3_ACCESS_KEY=$(-join ((65..90)+(48..57) | Get-Random -Count 20 | ForEach-Object {[char]$_}))`nS3_SECRET_KEY=$(-join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | ForEach-Object {[char]$_}))" -Encoding ascii
+
+Vérifier (deux nouvelles lignes S3_... à la fin) :
+
+    notepad .env
+
+Fermez le Bloc-notes sans rien changer.
+
+
+ÉTAPE 3 — Mettre la base à jour (migration 0012 : sessions, limites)
+--------------------------------------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0012_api_sessions.sql » puis « Migrations a jour. »
+
+
+ÉTAPE 4 — Redémarrer avec le stockage photos
+--------------------------------------------
+    docker compose up -d
+
+Attendu : rustfs-droits, rustfs « Started », api « Recreated / Started ».
+La première fois, l'API télécharge ses nouveaux composants : 1 à 3 minutes.
+Pour suivre :
+
+    docker compose logs -f api
+
+C'est prêt quand vous voyez :
+    Clés de signature créées dans /keys        (ou « présentes »)
+    Stockage photos : bucket « horomanager-photos » créé.
+    Development Server (http://0.0.0.0:8000) started
+Ctrl+C pour quitter le suivi (l'API continue de tourner).
+
+
+ÉTAPE 5 — Vérifier dans Chrome
+------------------------------
+  http://localhost:8000/api/health
+      -> {"status":"ok","base":"ok"}
+  http://localhost:8000/api/.well-known/jwks.json
+      -> {"keys":[{"kty":"RSA","alg":"RS256", ...}]}
+  http://localhost:9001
+      -> console du stockage photos. Identifiants : les valeurs S3_ACCESS_KEY
+         et S3_SECRET_KEY de votre fichier .env. Le bucket horomanager-photos
+         doit apparaître.
+
+
+ÉTAPE 6 — Lancer les 21 tests de l'API
+--------------------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu à la fin : « OK (21 tests, ... assertions) ».
+Les tests utilisent les comptes de démo ; ils créent quelques lignes et les
+suppriment.
+
+
+ÉTAPE 7 — Essayer une vraie connexion
+-------------------------------------
+    Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/login -ContentType "application/json" -Body '{"email":"proprio@demo.local","mot_de_passe":"demo1234"}'
+
+Attendu : jeton_acces (longue suite de caractères), utilisateur, atelier
+« Atelier Démo Genève ».
+
+
+ÉTAPE 8 — Essayer « mot de passe oublié »
+-----------------------------------------
+    Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/mot-de-passe/oubli -ContentType "application/json" -Body '{"email":"horloger@demo.local"}'
+
+Puis ouvrez http://localhost:8025 : l'email « réinitialisation du mot de passe »
+doit y être (il ne sort pas de votre PC).
+
+
+ÉTAPE 9 — PowerSync accepte maintenant nos jetons
+-------------------------------------------------
+    docker compose logs --tail 20 powersync
+
+Les erreurs « JWKS » des étapes précédentes ne doivent plus apparaître.
+
+
+ÉTAPE 10 — Sauvegarder
+----------------------
+    git add .
+
+    git commit -m "A3 API : connexion, jetons PowerSync, ecritures, photos, portail"
+
+
+PROBLÈMES FRÉQUENTS
+-------------------
+« variable S3_ACCESS_KEY is not set »
+  -> L'étape 2 n'a pas été faite (ou dans un autre dossier).
+
+L'API redémarre en boucle (docker compose ps : « Restarting »)
+  -> docker compose logs --tail 50 api   et envoyez-moi le résultat.
+
+« rustfs » ne démarre pas
+  -> docker compose logs --tail 50 rustfs   et envoyez-moi le résultat.
+
+Un test échoue
+  -> Envoyez-moi la partie rouge (le nom du test et le message).

@@ -1,7 +1,7 @@
 LA BASE DE DONNÉES EN BREF
 ==========================
 
-Testée le 29.11.2026 sur PostgreSQL 16 : 11 migrations appliquées, données de
+Testée le 29.11.2026 sur PostgreSQL 16 : 11 migrations (12 depuis l'étape A3) appliquées, données de
 démo chargées, 12 tests de sécurité passés.
 
 
@@ -41,6 +41,9 @@ Stock
   commandes_fournisseurs + commande_lignes
 
 Technique
+  sessions_api             appareils connectés (empreinte du jeton de rafraîchissement)
+  reinitialisations_mdp    liens « mot de passe oublié » (1 heure, usage unique)
+  api_limites              compteur anti force brute (connexion, portail)
   audit_log                qui a modifié ou supprimé quoi (factures, paiements, clients...)
   compteurs                numérotation sans trou, par atelier et par année
   migrations_appliquees    liste des migrations déjà passées

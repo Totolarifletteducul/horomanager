@@ -7,7 +7,7 @@
 # Tout effacer et repartir de zéro (base comprise) : docker compose down -v
 #
 # L'interface (dossier app/) ne tourne pas dans Docker : voir docs/demarrage.txt
-# Le stockage des photos (S3) sera ajouté à l'étape A3.
+# Photos : stockage S3 local RustFS (console : http://localhost:9001)
 # =====================================================================
 name: horomanager
 
@@ -75,26 +75,83 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
 
-  # API PHP (connexion, écritures, photos, portail)
+  # API PHP (connexion, jetons PowerSync, écritures, photos, portail)
+  # Au démarrage : installe les dépendances, crée les clés (dossier keys/) et le
+  # bucket des photos s'ils manquent, puis lance le serveur.
   api:
     build: ./api
     restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - >-
+        (composer install --no-interaction --no-progress || composer update --no-interaction --no-progress) &&
+        (composer show phpmailer/phpmailer >/dev/null 2>&1 || composer update --no-interaction --no-progress) &&
+        php bin/preparer.php &&
+        php -S 0.0.0.0:8000 -t public public/index.php
     depends_on:
       postgres:
         condition: service_healthy
+      rustfs:
+        condition: service_started
     environment:
       APP_ENV: ${APP_ENV:-dev}
+      APP_URL: ${APP_URL:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,tauri://localhost,http://tauri.localhost,capacitor://localhost,https://localhost}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: horomanager
       DB_USER: horo_api
       DB_PASSWORD: ${API_DB_PASSWORD}
+      PORTAIL_DB_PASSWORD: ${PORTAIL_DB_PASSWORD}
+      JWT_CLES_DOSSIER: /keys
+      POWERSYNC_URL_PUBLIQUE: ${POWERSYNC_URL_PUBLIQUE:-http://localhost:8080}
+      S3_ENDPOINT: http://rustfs:9000
+      S3_ENDPOINT_PUBLIC: ${S3_ENDPOINT_PUBLIC:-http://localhost:9000}
+      S3_BUCKET: ${S3_BUCKET:-horomanager-photos}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-no-reply@horomanager.local}
     volumes:
       - ./api:/app
+      - ./keys:/keys
     ports:
       - "127.0.0.1:8000:8000"
+
+  # Stockage des photos, compatible S3 (remplace MinIO, abandonné).
+  # RustFS 1.0 : open source (Apache 2.0), un seul conteneur, même protocole
+  # qu'Infomaniak Object Storage utilisé en production.
+  # Console web : http://localhost:9001 (identifiants S3_ACCESS_KEY / S3_SECRET_KEY)
+  rustfs:
+    image: rustfs/rustfs:1.0.0
+    restart: unless-stopped
+    depends_on:
+      rustfs-droits:
+        condition: service_completed_successfully
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+    volumes:
+      - s3data:/data
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+
+  # Petite tâche lancée une fois : donne le dossier des photos à l'utilisateur
+  # de RustFS (il ne tourne pas en administrateur).
+  rustfs-droits:
+    image: busybox:1.37
+    command: ["chown", "-R", "10001:10001", "/data"]
+    volumes:
+      - s3data:/data
+    restart: "no"
 
   # Boîte mail de test : tous les emails envoyés en développement arrivent ici
   # Interface : http://localhost:8025
@@ -108,3 +165,4 @@ services:
 volumes:
   pgdata:
   pgstorage:
+  s3data:

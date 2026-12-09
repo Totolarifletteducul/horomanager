@@ -6,7 +6,10 @@ namespace Horo;
 use PDO;
 
 /**
- * Connexion à PostgreSQL avec le rôle horo_api (soumis à la RLS).
+ * Connexions à PostgreSQL.
+ *
+ * - connexion()        rôle horo_api, soumis à la RLS.
+ * - connexionPortail() rôle portail_role : n'a accès qu'à portail_suivi().
  *
  * Règle d'or : toute requête sur des données métier passe par
  * Db::pourAtelier(), qui pose l'atelier et le membre courants dans la
@@ -15,23 +18,25 @@ use PDO;
 final class Db
 {
     private static ?PDO $pdo = null;
+    private static ?PDO $portail = null;
 
     public static function connexion(): PDO
     {
         if (self::$pdo === null) {
-            $dsn = sprintf(
-                'pgsql:host=%s;port=%s;dbname=%s',
-                self::env('DB_HOST'),
-                self::env('DB_PORT', '5432'),
-                self::env('DB_NAME')
-            );
-            self::$pdo = new PDO($dsn, self::env('DB_USER'), self::env('DB_PASSWORD'), [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-            ]);
+            self::$pdo = self::ouvrir(Config::get('DB_USER'), Config::get('DB_PASSWORD'));
         }
         return self::$pdo;
+    }
+
+    public static function connexionPortail(): PDO
+    {
+        if (self::$portail === null) {
+            self::$portail = self::ouvrir(
+                Config::get('PORTAIL_DB_USER', 'portail_role'),
+                Config::get('PORTAIL_DB_PASSWORD')
+            );
+        }
+        return self::$portail;
     }
 
     /**
@@ -59,15 +64,25 @@ final class Db
         }
     }
 
-    private static function env(string $nom, ?string $defaut = null): string
+    /** Ferme les connexions (utile aux tests). */
+    public static function fermer(): void
     {
-        $valeur = getenv($nom);
-        if ($valeur === false || $valeur === '') {
-            if ($defaut !== null) {
-                return $defaut;
-            }
-            throw new \RuntimeException("Variable d'environnement manquante : {$nom}");
-        }
-        return $valeur;
+        self::$pdo = null;
+        self::$portail = null;
+    }
+
+    private static function ouvrir(string $utilisateur, string $motDePasse): PDO
+    {
+        $dsn = sprintf(
+            'pgsql:host=%s;port=%s;dbname=%s',
+            Config::get('DB_HOST'),
+            Config::get('DB_PORT', '5432'),
+            Config::get('DB_NAME')
+        );
+        return new PDO($dsn, $utilisateur, $motDePasse, [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ]);
     }
 }

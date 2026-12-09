@@ -5,14 +5,27 @@
     "license": "proprietary",
     "require": {
         "php": "^8.3",
+        "ext-openssl": "*",
         "ext-pdo_pgsql": "*",
-        "slim/slim": "^4.12",
-        "slim/psr7": "^1.6"
+        "phpmailer/phpmailer": "^7.5",
+        "slim/psr7": "^1.7",
+        "slim/slim": "^4.14"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
     },
     "autoload": {
         "psr-4": {
             "Horo\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Horo\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
     },
     "config": {
         "sort-packages": true
