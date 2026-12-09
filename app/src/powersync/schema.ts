@@ -30,6 +30,11 @@ const ateliers = new Table({
   prefixe_commande: column.text,
   delai_alerte_jours: column.integer,
   garantie_mois_defaut: column.integer,
+  iban: column.text,
+  numero_tva: column.text,
+  taux_horaire_centimes: column.integer,
+  delai_paiement_jours: column.integer,
+  validite_devis_jours: column.integer,
   created_at: column.text,
   updated_at: column.text,
 })

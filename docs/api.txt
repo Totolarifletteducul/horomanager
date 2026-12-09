@@ -127,7 +127,22 @@ GET /api/suivi/{jeton}
   Exemple : http://localhost:8000/api/suivi/<public_token> dans Chrome.
 
 
-5. DIVERS
+5. DOCUMENTS (ÉTAPE B4)
+-----------------------
+
+POST /api/documents/{type}/{id}/envoyer      type = devis | facture | avoir
+  {"pdf": "<PDF en base64>", "message": "texte facultatif"}
+  Envoie le document par email au client (adresse de sa fiche, jamais une
+  adresse libre), PDF en pièce jointe, réponse à l'adresse de l'atelier.
+  Refus : 404 si le document n'est pas (encore) sur le serveur ou appartient
+  à un autre atelier ; 409 si devis en brouillon ou facture/avoir PROVISOIRE ;
+  422 si le client n'a pas d'email ; 400 si le fichier n'est pas un PDF
+  (5 Mo au maximum). Limite : 100 envois par heure et par atelier.
+  Après l'envoi d'une facture, la base note envoyee_le.
+  Développement : les emails arrivent dans Mailpit (http://localhost:8025).
+
+
+6. DIVERS
 ---------
 
 GET /api/health

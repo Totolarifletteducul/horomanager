@@ -241,7 +241,7 @@
     "onglets": {
       "resume": "Résumé",
       "diagnostic": "Diagnostic",
-      "devis": "Devis",
+      "devis": "Devis et facture",
       "travaux": "Travaux et temps",
       "pieces": "Pièces",
       "mesures": "Mesures",
@@ -267,7 +267,8 @@
     "enregistree": "Réception enregistrée",
     "erreurClient": "Choisissez un client.",
     "erreurMontre": "Choisissez ou ajoutez une montre.",
-    "erreurPrix": "Prix invalide (ex. : 180 ou 180.50)."
+    "erreurPrix": "Prix invalide (ex. : 180 ou 180.50).",
+    "acompte": "Acompte versé (facultatif)"
   },
   "etat": {
     "rayures_boite": "Rayures sur la boîte",
@@ -348,5 +349,171 @@
     "suiviEnLigne": "Suivez votre réparation",
     "conditionsAcceptees": "Conditions acceptées — signature :",
     "conditionsDefaut": "Un devis est établi avant toute intervention non prévue. Les montres non retirées 6 mois après l'avis de fin de travaux peuvent être facturées en frais de garde. L'atelier n'est pas responsable des défauts cachés constatés à l'ouverture."
+  },
+  "documents": {
+    "devis": "Devis",
+    "facture": "Facture",
+    "avoir": "Avoir",
+    "provisoire": "PROVISOIRE",
+    "provisoireFiligrane": "PROVISOIRE",
+    "numeroTva": "N° TVA",
+    "date": "Date",
+    "echeance": "Échéance",
+    "valideJusquAu": "Valable jusqu'au",
+    "surFacture": "Sur la facture",
+    "motif": "Motif",
+    "designation": "Désignation",
+    "quantite": "Qté",
+    "prixUnitaire": "Prix unit.",
+    "tva": "TVA",
+    "total": "Total",
+    "totalHt": "Total HT",
+    "tvaSur": "TVA {taux} % sur {base}",
+    "arrondi": "Arrondi",
+    "totalTtc": "Total TTC",
+    "totalAvoir": "Total de l'avoir",
+    "dejaPaye": "Déjà payé (acomptes et paiements)",
+    "resteAPayer": "Reste à payer",
+    "devisAccord": "Merci de nous retourner votre accord. Les travaux commencent après acceptation du devis.",
+    "paiementVirement": "Paiement par virement sur le compte",
+    "payerParQr": "Payer avec votre application bancaire",
+    "iban": "IBAN",
+    "montant": "Montant",
+    "communication": "Communication",
+    "reparation": "Réparation"
+  },
+  "facturation": {
+    "remiseLibelle": "Remise {pc} %",
+    "libelleAide": "Désignation",
+    "monter": "Monter",
+    "descendre": "Descendre",
+    "retirer": "Retirer",
+    "aucuneLigne": "Aucune ligne : ajoutez une prestation, une pièce ou une ligne libre.",
+    "ajouterPrestation": "Ajouter une prestation",
+    "ajouterPiece": "Ajouter une pièce",
+    "ajouterLibre": "Ligne libre",
+    "remisePc": "Remise %",
+    "ajouterRemise": "Ajouter la remise",
+    "tvaTaux": "TVA {taux} %",
+    "libelleManquant": "Chaque ligne doit avoir une désignation.",
+    "mainOeuvre": "Main-d'œuvre",
+    "sansTauxHoraire": "Pas de taux horaire dans Paramètres : la main-d'œuvre n'est pas ajoutée.",
+    "pdf": "PDF",
+    "email": "Envoyer par email",
+    "notes": "Remarques (imprimées sur le document)",
+    "emailEnvoye": "Envoyé à {email}",
+    "emailEchec": "L'email n'a pas pu partir (pas de réseau ?). Réessayez.",
+    "pasEncoreNumero": "Pas encore de numéro définitif : attendez la synchronisation.",
+    "rien": "Aucun devis ni facture pour cette réparation.",
+    "listes": {
+      "factures": "Factures",
+      "impayes": "Impayés",
+      "devis": "Devis",
+      "avoirs": "Avoirs"
+    },
+    "annee": "Année",
+    "mois": "Mois",
+    "toutLAnnee": "Toute l'année",
+    "exportCsv": "Export CSV (comptabilité)",
+    "totalImpayes": "Total à encaisser"
+  },
+  "devis": {
+    "titre": "Devis",
+    "nouveau": "Nouveau devis",
+    "marquerEnvoye": "Marquer comme envoyé",
+    "marqueEnvoye": "Devis envoyé : totaux figés.",
+    "reponse": "Réponse reçue par",
+    "accepter": "Accepté",
+    "refuser": "Refusé",
+    "accepte": "Devis accepté : la réparation passe « en réparation ».",
+    "refuse": "Devis refusé : la réparation est annulée.",
+    "reponduPar": "Réponse reçue par {mode}.",
+    "refusExplication": "La réparation passera « annulée » (montre rendue sans réparation). Vous pouvez facturer des frais de diagnostic.",
+    "fraisDiagnostic": "Frais de diagnostic",
+    "fraisAide": "Laisser vide = gratuit",
+    "confirmerRefus": "Confirmer le refus",
+    "modes": {
+      "comptoir": "au comptoir",
+      "email": "email",
+      "telephone": "téléphone",
+      "portail": "portail"
+    },
+    "statuts": {
+      "brouillon": "Brouillon",
+      "envoye": "Envoyé",
+      "accepte": "Accepté",
+      "refuse": "Refusé",
+      "expire": "Expiré"
+    }
+  },
+  "factures": {
+    "titre": "Factures",
+    "depuisDevis": "Facture du devis accepté",
+    "depuisTravaux": "Facture des travaux réels",
+    "emettre": "Émettre la facture",
+    "emise": "Facture émise. Le numéro arrive à la synchronisation.",
+    "emissionExplication": "Total {total}. Une fois émise, la facture ne pourra plus être modifiée ni supprimée : une erreur se corrige par un avoir.",
+    "confirmerEmission": "Émettre définitivement",
+    "provisoireExplication": "Facture émise mais pas encore synchronisée : le PDF porte « PROVISOIRE » et ne peut pas être envoyé.",
+    "envoyeeLe": "Envoyée par email le {date}",
+    "envoyee": "Envoyée",
+    "statuts": {
+      "brouillon": "Brouillon",
+      "emise": "Émise"
+    }
+  },
+  "paiements": {
+    "titre": "Paiements",
+    "acomptes": "Acomptes",
+    "acompte": "acompte",
+    "reste": "Reste à payer",
+    "mode": "Mode de paiement",
+    "montant": "Montant",
+    "encaisser": "Encaisser",
+    "enregistre": "Paiement enregistré",
+    "montantInvalide": "Montant invalide",
+    "supprimer": "Supprimer ce paiement",
+    "modes": {
+      "especes": "Espèces",
+      "carte": "Carte",
+      "twint": "TWINT",
+      "virement": "Virement",
+      "autre": "Autre"
+    },
+    "etat": {
+      "non_payee": "Non payée",
+      "partielle": "Payée en partie",
+      "payee": "Payée",
+      "trop_percu": "Trop-perçu"
+    }
+  },
+  "avoirs": {
+    "titre": "Avoirs",
+    "nouveau": "Faire un avoir",
+    "emettre": "Émettre l'avoir",
+    "emis": "Avoir émis. Le numéro arrive à la synchronisation.",
+    "motifObligatoire": "Indiquez le motif.",
+    "lignesInvalides": "Chaque ligne doit avoir une désignation et un montant positif.",
+    "motifAide": "Ex. : erreur de prix, geste commercial",
+    "explication": "Gardez les lignes à rembourser ou annuler (montants positifs). L'avoir est déduit du reste à payer de la facture."
+  },
+  "parametres": {
+    "facturation": "Facturation",
+    "iban": "IBAN du compte qui reçoit les paiements",
+    "ibanInvalide": "IBAN invalide (vérifiez les chiffres).",
+    "bloc": {
+      "qr_facture": "Les factures porteront la QR-facture suisse.",
+      "epc": "Les factures porteront un QR de virement SEPA.",
+      "aucun": "Pas de QR de paiement sur les factures (IBAN manquant, ou QR-IBAN pas encore géré)."
+    },
+    "numeroTva": "N° TVA / IDE",
+    "tauxTva": "Taux de TVA (%)",
+    "tauxHoraire": "Taux horaire HT ({devise})",
+    "delaiPaiement": "Délai de paiement (jours)",
+    "validiteDevis": "Validité des devis (jours)",
+    "mentions": "Mentions en bas des documents",
+    "mentionsAide": "Ex. : garantie, conditions de paiement, coordonnées bancaires",
+    "valeursInvalides": "Une valeur est invalide.",
+    "reserveProprio": "Seul le propriétaire peut modifier ces réglages."
   }
 }

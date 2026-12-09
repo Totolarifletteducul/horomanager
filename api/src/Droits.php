@@ -56,10 +56,11 @@ final class Droits
             'paiements', 'avoirs', 'avoir_lignes', 'fournisseurs', 'pieces',
             'commandes_fournisseurs', 'commande_lignes',
         ],
+        // facture_lignes : seulement sur une facture en brouillon (la base refuse sur une émise)
         'horloger' => [
-            'temps_passes', 'mesures_reglage', 'tests_etancheite', 'photos', 'devis_lignes', 'commande_lignes',
+            'temps_passes', 'mesures_reglage', 'tests_etancheite', 'photos', 'devis_lignes', 'facture_lignes', 'commande_lignes',
         ],
-        'comptoir' => ['photos', 'devis_lignes'],
+        'comptoir' => ['photos', 'devis_lignes', 'facture_lignes'],
     ];
 
     /** Journaux : on ajoute des lignes, on ne les modifie ni ne les supprime. */
@@ -70,11 +71,13 @@ final class Droits
 
     /**
      * Colonnes que l'app ne peut jamais fixer : le serveur les calcule.
+     * (public_token, lui, peut être créé par l'app — UUID aléatoire — pour
+     * imprimer le QR code du bon de dépôt avant même la synchronisation.)
      * Elles sont ignorées silencieusement si l'app les envoie.
      */
     public const COLONNES_INTERDITES = [
         'id', 'atelier_id', 'numero', 'total_ht_centimes', 'total_tva_centimes', 'total_ttc_centimes',
-        'created_at', 'updated_at', 'public_token', 'relance_envoyee_le', 'nb_relances',
+        'created_at', 'updated_at', 'relance_envoyee_le', 'nb_relances',
         'legacy_id', 'anonymise_le', 'utilisateur_id',
         // ateliers : préfixes de numérotation, réservés à l'administration
         'prefixe_reparation', 'prefixe_devis', 'prefixe_facture', 'prefixe_avoir', 'prefixe_commande',

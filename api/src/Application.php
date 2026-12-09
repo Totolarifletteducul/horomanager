@@ -27,6 +27,7 @@ final class Application
         Routes\Photos::enregistrer($app);
         Routes\Portail::enregistrer($app);
         Routes\Clients::enregistrer($app);
+        Routes\Documents::enregistrer($app);
 
         $app->get('/api/health', function (Request $requete, Response $reponse): Response {
             try {

@@ -12,6 +12,7 @@ import { notifier } from '../composables/notifications'
 import { formaterMontant, lireMontant } from '../format'
 import { t } from '../i18n'
 import { db } from '../powersync/db'
+import { enregistrerPaiement, MODES_PAIEMENT, type ModePaiement } from '../actionsFacturation'
 import { ETAT_VIDE, proposerDatePromise, type EtatReception } from '../reparations'
 import { session } from '../session'
 
@@ -25,6 +26,8 @@ const prestationId = ref<string | null>(null)
 const datePromise = ref(proposerDatePromise(new Date()))
 const prix = ref('')
 const urgente = ref(false)
+const acompte = ref('')
+const modeAcompte = ref<ModePaiement>('carte')
 const horlogerId = ref<string | null>(null)
 const etat = reactive<EtatReception>({ ...ETAT_VIDE })
 const nouvelleMontre = ref(false)
@@ -68,13 +71,14 @@ const erreurs = computed(() => ({
   client: tente.value && !clientId.value ? t('reception.erreurClient') : '',
   montre: tente.value && !montreId.value ? t('reception.erreurMontre') : '',
   prix: prix.value.trim() && lireMontant(prix.value) === null ? t('reception.erreurPrix') : '',
+  acompte: acompte.value.trim() && !lireMontant(acompte.value) ? t('reception.erreurPrix') : '',
 }))
 
 const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'bracelet_abime', 'couronne_abimee', 'fonctionne', 'etancheite_annoncee', 'ecrin', 'papiers']
 
 async function enregistrer() {
   tente.value = true
-  if (!clientId.value || !montreId.value || erreurs.value.prix) return
+  if (!clientId.value || !montreId.value || erreurs.value.prix || erreurs.value.acompte) return
   enCours.value = true
   try {
     const { id, jeton } = await db.get<{ id: string; jeton: string }>('SELECT uuid() AS id, uuid() AS jeton')
@@ -88,6 +92,8 @@ async function enregistrer() {
        horlogerId.value, maintenant, datePromise.value || null, demande.value.trim() || null, JSON.stringify(etat),
        lireMontant(prix.value), origine.value?.id ?? null, origine.value ? 1 : 0, jeton, maintenant, maintenant],
     )
+    const montantAcompte = acompte.value.trim() ? lireMontant(acompte.value) : null
+    if (montantAcompte) await enregistrerPaiement({ factureId: null, reparationId: id, mode: modeAcompte.value, montantCentimes: montantAcompte, note: t('paiements.acompte') })
     notifier('succes', t('reception.enregistree'))
     router.push(`/reparations/${id}/bon`)
   } finally {
@@ -156,6 +162,13 @@ async function enregistrer() {
       </div>
       <p v-if="erreurs.prix" class="erreur">{{ erreurs.prix }}</p>
       <label class="case"><input v-model="urgente" type="checkbox" />{{ t('reception.urgente') }}</label>
+      <div class="ligne">
+        <label class="champ">{{ t('reception.acompte') }}<input v-model="acompte" inputmode="decimal" placeholder="0.00" /></label>
+        <label v-if="acompte.trim()" class="champ">{{ t('paiements.mode') }}
+          <select v-model="modeAcompte"><option v-for="m in MODES_PAIEMENT" :key="m" :value="m">{{ t(`paiements.modes.${m}`) }}</option></select>
+        </label>
+      </div>
+      <p v-if="erreurs.acompte" class="erreur">{{ erreurs.acompte }}</p>
     </section>
 
     <div class="actions">

@@ -6,6 +6,7 @@ import { ArrowLeft, Printer, RefreshCw, ShieldCheck } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BadgesAlertes from '../components/reparations/BadgesAlertes.vue'
+import OngletFacturation from '../components/facturation/OngletFacturation.vue'
 import Chronometre from '../components/reparations/Chronometre.vue'
 import ModaleStatut from '../components/reparations/ModaleStatut.vue'
 import PiecesReparation from '../components/reparations/PiecesReparation.vue'
@@ -164,6 +165,10 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
       <Bouton v-if="peutModifier" @click="enregistrer">{{ t('commun.enregistrer') }}</Bouton>
     </section>
 
+    <section v-else-if="onglet === 'devis'" class="carte">
+      <OngletFacturation :reparation-id="r.id" :client-id="r.client_id" :statut-reparation="r.statut" />
+    </section>
+
     <section v-else-if="onglet === 'travaux'" class="carte">
       <Chronometre :reparation-id="r.id" />
     </section>
@@ -185,7 +190,7 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
     </section>
 
     <section v-else class="carte a-venir">
-      <p>{{ t('commun.aVenir', { etape: { devis: 'B4', mesures: 'B6', photos: 'B7' }[onglet] ?? '' }) }}</p>
+      <p>{{ t('commun.aVenir', { etape: { mesures: 'B6', photos: 'B7' }[onglet] ?? '' }) }}</p>
     </section>
 
     <ModaleStatut v-model:ouverte="modaleStatut" :reparation-id="r.id" :statut-actuel="r.statut" :controle="r.controle_qualite" />

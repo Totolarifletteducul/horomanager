@@ -12,5 +12,6 @@
     </testsuites>
     <php>
         <env name="JOURNAL_ACCES" value="0"/>
+        <env name="MAIL_TRANSPORT" value="memoire"/>
     </php>
 </phpunit>

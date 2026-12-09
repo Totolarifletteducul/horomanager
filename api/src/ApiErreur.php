@@ -40,6 +40,11 @@ final class ApiErreur extends \RuntimeException
         return new self(404, 'introuvable', $message);
     }
 
+    public static function conflit(string $message): self
+    {
+        return new self(409, 'conflit', $message);
+    }
+
     public static function tropDeRequetes(string $message): self
     {
         return new self(429, 'trop_de_requetes', $message);

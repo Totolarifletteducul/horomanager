@@ -1,0 +1,128 @@
+TESTER L'ÉTAPE B3 (RÉPARATIONS)
+===============================
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+1. METTRE LA BASE À JOUR (migration 0014)
+-----------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0014_commentaire_statut.sql » puis « Migrations a jour. »
+(0014 : commentaire de changement de statut dans l'historique ; à la
+restitution, la base sort elle-même du stock les pièces réservées, une seule fois.)
+
+2. REDÉMARRER POWERSYNC (il doit connaître la nouvelle colonne)
+---------------------------------------------------------------
+    docker compose restart powersync
+
+3. TESTS DE L'API (28 tests)
+----------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu : « OK (28 tests, … ) ».
+
+4. NOUVEAU PAQUET DE L'APP (QR codes)
+-------------------------------------
+Arrêter Vite (Ctrl+C dans sa fenêtre), puis dans cette fenêtre-là :
+
+    cd app
+    npm install
+    npm run dev
+
+Puis recharger la page dans Chrome (http://localhost:5173).
+
+
+5. RÉCEPTION AU COMPTOIR (compte comptoir@demo.local)
+-----------------------------------------------------
+[ ] Réparations -> « Nouvelle réception ». Une seule page, 5 blocs.
+[ ] Choisir un client : ses montres apparaissent (une seule = déjà cochée).
+    « Nouvelle montre » fonctionne aussi depuis ici.
+[ ] Choisir une prestation : la demande, le prix et la date promise se
+    remplissent (pile = demain ouvré, révision = +15 jours ouvrés).
+[ ] Cocher quelques cases d'état, mettre 2 maillons.
+[ ] Essayer d'enregistrer sans client -> message rouge, rien n'est créé.
+[ ] Taper « abc » comme prix -> message rouge.
+[ ] « Enregistrer et imprimer le bon » -> la page du bon s'ouvre, sans menu.
+    Chronométrer : objectif moins de 2 minutes.
+
+6. BON DE DÉPÔT ET ÉTIQUETTE
+----------------------------
+[ ] Deux bons A5 côte à côte (exemplaire client / atelier), avec numéro,
+    client, montre, état, date promise, prix, QR code, conditions et
+    « Conditions acceptées — signature ».
+[ ] Le numéro passe de « provisoire » au vrai numéro dès la synchro.
+[ ] « Imprimer le bon » : aperçu Chrome en A4 PAYSAGE, marges « Aucune »
+    -> tient sur une feuille, sans menus ni boutons.
+[ ] Choisir « Étiquette QR » : petite étiquette 62 × 29 mm.
+[ ] Scanner le QR avec un téléphone : il ouvre une adresse /suivi/... (la page
+    publique de suivi arrive plus tard : une page « introuvable » est normale).
+
+7. DOUCHETTE (si vous en avez une branchée en USB)
+--------------------------------------------------
+[ ] Sur n'importe quelle page (sans curseur dans un champ), scanner le QR du
+    bon imprimé -> le dossier de la réparation s'ouvre.
+[ ] Sans douchette : Ctrl+K, coller l'adresse du QR -> la réparation apparaît.
+
+8. TABLEAU DE SUIVI (compte horloger@demo.local)
+------------------------------------------------
+[ ] Réparations : 7 colonnes (Reçue … Prête), avec un compteur par colonne.
+[ ] Glisser une fiche de « Reçue » à « Diagnostic » -> elle reste, message vert.
+[ ] Glisser une fiche vers « Prête » -> une fenêtre demande le contrôle
+    qualité (5 points). Tant qu'un point manque : refusé. Tout coché : OK.
+[ ] Filtres horloger / marque / alerte : le tableau se filtre.
+[ ] Bouton « Liste » : tableau triable, filtre par statut (y compris rendues).
+    Le choix Tableau / Liste est retenu en rechargeant la page.
+[ ] Ouvrir une 2e fenêtre Chrome avec un autre profil (ou Edge), connecté en
+    proprio : le déplacement d'une fiche y apparaît en quelques secondes.
+
+9. DOSSIER DE RÉPARATION
+------------------------
+[ ] Onglets : Résumé, Diagnostic, Devis, Travaux et temps, Pièces, Mesures,
+    Photos, Historique (Devis/Mesures/Photos : « arrive à l'étape … »).
+[ ] Résumé : modifier la date promise et l'horloger -> « Enregistrer ».
+[ ] Diagnostic : écrire un texte, enregistrer, recharger : il est là.
+[ ] Travaux et temps : « Démarrer le chrono », attendre 1 min, « Arrêter » ->
+    une ligne d'environ 1 min. Ajouter 30 min à la main -> total mis à jour.
+    Démarrer un chrono sur une AUTRE réparation : le premier s'arrête tout seul.
+[ ] Pièces : réserver une pièce (quantité 1). Le stock disponible affiché
+    baisse. « Libérer 1 » la rend.
+[ ] Changer le statut avec un commentaire (« client prévenu ») -> visible
+    dans Historique avec l'heure et le nom.
+
+10. RESTITUTION ET STOCK (compte comptoir@demo.local)
+-----------------------------------------------------
+[ ] Sur une réparation « Prête » ayant une pièce réservée : « Changer le
+    statut » -> Rendue. Pièces : « 1 posée(s) ».
+[ ] Le comptoir ne voit pas le bouton « Changer le statut » sur une
+    réparation qui n'est pas prête, ni l'ajout de pièces.
+
+11. RETOUR SOUS GARANTIE
+------------------------
+[ ] Ouvrir la fiche d'une montre dont une réparation est encore sous
+    garantie : bouton « Retour sous garantie ».
+[ ] Il ouvre une réception pré-remplie (client, montre, prix 0) avec un
+    bandeau vert. Enregistrer : le dossier affiche « Retour sous garantie de
+    la réparation … » avec le lien vers l'originale, et l'originale liste ce retour.
+
+12. ALERTES
+-----------
+[ ] Tableau de bord : 4 tuiles (En retard, Bloquée, Devis sans réponse,
+    Prête non retirée) et une liste « À surveiller ». Un clic sur une tuile
+    ouvre les réparations filtrées sur cette alerte.
+[ ] Les données de démo contiennent des réparations en retard : badges
+    rouges sur les fiches du tableau.
+
+13. HORS-LIGNE
+--------------
+[ ] Couper le réseau (Outil synchro ou mode avion), faire une réception, la
+    déplacer dans le tableau, chronométrer -> tout marche ; à la reconnexion,
+    tout part au serveur et le vrai numéro arrive.
+
+Si tout est coché :
+
+    cd ..
+    git add .
+    git commit -m "B3 reparations"

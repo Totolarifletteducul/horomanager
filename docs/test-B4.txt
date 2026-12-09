@@ -1,0 +1,110 @@
+TESTER L'ÉTAPE B4 (DEVIS, FACTURES, PAIEMENTS)
+==============================================
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+1. METTRE LA BASE À JOUR (migration 0015 : réglages de facturation)
+-------------------------------------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0015_facturation.sql » puis « Migrations a jour. »
+
+2. REDÉMARRER L'API ET POWERSYNC
+--------------------------------
+    docker compose restart api powersync
+
+3. TESTS DE L'API (34 tests)
+----------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu : « OK (34 tests, … ) ».
+
+4. NOUVEAUX PAQUETS DE L'APP (PDF)
+----------------------------------
+Arrêter Vite (Ctrl+C dans sa fenêtre), puis dans cette fenêtre-là :
+
+    cd app
+    npm install
+    npm run dev
+
+Recharger la page dans Chrome (http://localhost:5173).
+
+
+5. PARAMÈTRES (compte proprio@demo.local)
+-----------------------------------------
+[ ] Menu Paramètres -> « Facturation » : IBAN de démo déjà rempli, avec
+    « Les factures porteront la QR-facture suisse ».
+[ ] Changer un chiffre de l'IBAN -> « IBAN invalide ». Remettre le bon.
+[ ] Taux horaire 120.00, délai 30 jours, validité 30 jours -> Enregistrer.
+
+6. DEVIS (compte horloger@demo.local)
+-------------------------------------
+[ ] Ouvrir une réparation « Reçue » ou « Diagnostic » -> onglet « Devis et facture ».
+[ ] « Nouveau devis » : les pièces déjà réservées sont proposées.
+[ ] Ajouter une prestation, une pièce, une ligne libre (taper la désignation
+    et le prix), puis une remise de 10 %. Les totaux se mettent à jour ; en CHF
+    le total est arrondi aux 5 centimes (ligne « Arrondi » si besoin).
+[ ] Monter / descendre / retirer une ligne. « Enregistrer », recharger : tout est là.
+[ ] « PDF » : le devis s'ouvre dans un onglet (en-tête, adresse du client
+    à droite, tableau, TVA, mention d'accord).
+[ ] « Marquer comme envoyé » : les lignes ne sont plus modifiables, la
+    réparation passe « Devis envoyé ».
+[ ] « Envoyer par email » (le client doit avoir un email) -> message vert.
+    Ouvrir http://localhost:8025 (Mailpit) : l'email est là, avec le PDF.
+
+7. RÉPONSE AU DEVIS
+-------------------
+[ ] Choisir « au comptoir » puis « Accepté » -> la réparation passe « En réparation ».
+[ ] Sur une autre réparation : faire un devis, l'envoyer, puis « Refusé » avec
+    30.00 de frais de diagnostic -> la réparation passe « Annulée » et une
+    facture brouillon « Frais de diagnostic » s'ouvre.
+[ ] Liste des devis (menu Devis et factures -> Devis) : un devis envoyé dont
+    la date de validité est passée s'affiche « Expiré ».
+
+8. FACTURE
+----------
+[ ] Sur la réparation au devis accepté : « Facture du devis accepté » -> les
+    lignes du devis sont recopiées. Ou « Facture des travaux réels » : temps
+    du chrono × taux horaire + pièces.
+[ ] « Émettre la facture » -> fenêtre d'avertissement -> « Émettre définitivement ».
+[ ] HORS-LIGNE (Outil synchro) avant d'émettre : le PDF porte « PROVISOIRE »
+    en filigrane, sans QR, et « Envoyer par email » est grisé. À la reconnexion :
+    le vrai numéro F-2026-… arrive, le PDF a la QR-facture en bas.
+[ ] Scanner la QR-facture avec l'appli de votre banque (sans payer !) :
+    IBAN, montant et « Facture F-… » sont reconnus.
+[ ] Essayer de modifier une facture émise : les champs sont grisés.
+
+9. PAIEMENTS
+------------
+[ ] Nouvelle réception avec un acompte de 50.00 en TWINT.
+[ ] Sur sa facture émise : « Payée en partie », reste = total - 50.
+[ ] Encaisser le reste en carte -> « Payée ». Le PDF montre l'acompte déduit.
+
+10. AVOIR (compte proprio@demo.local)
+-------------------------------------
+[ ] Sur une facture émise : « Faire un avoir », motif « Erreur de prix »,
+    garder une ligne et baisser son prix -> « Émettre l'avoir ».
+[ ] Le reste à payer diminue ; l'avoir apparaît dans l'onglet « Avoirs »
+    (clic = PDF « Avoir … sur la facture F-… »).
+[ ] Le compte horloger ne voit pas le bouton « Faire un avoir ».
+
+11. IMPAYÉS ET EXPORT
+---------------------
+[ ] Menu « Devis et factures » -> « Impayés » : liste triée par échéance,
+    total à encaisser, échéances dépassées en rouge.
+[ ] « Factures » -> choisir l'année -> « Export CSV » -> le fichier s'ouvre
+    dans Excel avec les accents et une colonne par montant.
+
+12. ATELIER D'ANNECY (compte annecy@demo.local, en euros)
+---------------------------------------------------------
+[ ] Facture émise et synchronisée -> PDF en EUR, TVA 20 %, sans arrondi aux
+    5 centimes, avec un QR de virement SEPA en bas à gauche.
+
+Si tout est coché :
+
+    cd ..
+    git add .
+    git commit -m "B4 devis factures paiements"

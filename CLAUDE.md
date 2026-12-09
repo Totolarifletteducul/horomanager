@@ -56,7 +56,7 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
 - Montants en centimes (entiers) + code devise (CHF, EUR). Prix unitaires HT.
 
 ## Base de données (déjà en place — voir docs/base-de-donnees.txt)
-- Migrations dans db/migrations (0001 à 0013), appliquées par db/migrer.sh.
+- Migrations dans db/migrations (0001 à 0015), appliquées par db/migrer.sh.
 - Rôles : horo_api (l'API, soumis à la RLS), powersync_role (réplication),
   portail_role (page publique, aucune table, seulement portail_suivi()).
 - L'API pose le contexte à chaque transaction : app.atelier_id et app.membre_id
@@ -132,6 +132,30 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           RGPD : export JSON local (app/src/rgpd.ts) ; anonymisation côté serveur
           (migration 0013, POST /api/clients/{id}/anonymiser, propriétaire seulement,
           efface aussi les données du journal d'audit).
-- [ ] B1 … B9
+- [x] B3  Réparations : écrit le 09.12.2026 (50 tests Vitest, 28 PHPUnit, build OK) —
+          vérifié sur le PC le 09.12.2026 (docs/test-B3.txt). Réception une page, bon A5 ×2 +
+          étiquette QR (paquet qrcode), tableau glisser-déposer + liste, dossier à
+          onglets, chrono, pièces, retour garantie, contrôle qualité avant « prête »,
+          douchette (app/src/composables/douchette.ts), alertes (délai de l'atelier).
+          Règles : app/src/reparations.ts ; écritures : app/src/actionsReparation.ts.
+          Migration 0014 : commentaire_statut (historique) + sortie du stock des
+          pièces réservées à la restitution, faite par la base (une seule fois).
+          public_token créé par l'appareil (retiré des colonnes interdites).
+          Reportés : devis B4, commandes B5, mesures B6, photos B7, caméra C3,
+          page publique /suivi (QR) plus tard.
+- [x] B4  Devis, factures, paiements : écrit le 09.12.2026 (68 tests Vitest, 34 PHPUnit,
+          build OK) — vérifié sur le PC le 09.12.2026 (docs/test-B4.txt). Calculs : app/src/facturation.ts
+          (mêmes arrondis que la base : HT puis TVA par ligne ; CHF arrondi aux 5 ct).
+          Écritures : app/src/actionsFacturation.ts. PDF dans l'app : PDFKit 0.21 +
+          SwissQRBill 4 (QR-facture CH/LI), QR SEPA « EPC » en zone euro (choisi le
+          09.12.2026 pour l'international ; PDFKit sait faire le PDF/A-3 de Factur-X,
+          obligatoire en France pour les PME au 1.9.2027 : étape à prévoir). Police
+          Helvetica standard (à intégrer en vraie police pour PDF/A). Envoi email par
+          l'API (POST /api/documents/{type}/{id}/envoyer, vers l'email du client
+          uniquement). Migration 0015 : iban, numero_tva, taux_horaire_centimes,
+          delai_paiement_jours, validite_devis_jours sur ateliers. Droits :
+          horloger et comptoir peuvent retirer une ligne de facture brouillon.
+          Page Paramètres : partie Facturation seulement.
+- [ ] B5 … B9
 - [ ] C1  [ ] C2  [ ] C3
 - [ ] D1  [ ] D2
