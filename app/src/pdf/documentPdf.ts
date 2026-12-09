@@ -9,7 +9,7 @@
 import { formaterIban, htLigne, montantAPayer, totaux, tvaParTaux, type BlocPaiement, type Ligne } from '../facturation'
 import { t } from '../i18n'
 
-export type TypeDocument = 'devis' | 'facture' | 'avoir'
+export type TypeDocument = 'devis' | 'facture' | 'avoir' | 'commande'
 
 export interface DonneesDocument {
   type: TypeDocument
@@ -99,7 +99,7 @@ export function dessinerDocument(doc: Doc, d: DonneesDocument, SwissQRBill?: Cto
     doc.text(t('documents.designation'), col.libelle, y, { width: larg.libelle })
     doc.text(t('documents.quantite'), col.qte, y, { width: larg.qte, align: 'right' })
     doc.text(`${t('documents.prixUnitaire')} ${d.devise}`, col.pu, y, { width: larg.pu, align: 'right' })
-    doc.text(t('documents.tva'), col.tva, y, { width: larg.tva, align: 'right' })
+    doc.text(d.type === 'commande' ? '' : t('documents.tva'), col.tva, y, { width: larg.tva, align: 'right' })
     doc.text(`${t('documents.total')} ${d.devise}`, col.total, y, { width: larg.total, align: 'right' })
     y += 4.5 * MM
     doc.moveTo(GAUCHE, y - 1.5 * MM).lineTo(GAUCHE + LARGEUR, y - 1.5 * MM).lineWidth(0.6).stroke()
@@ -118,7 +118,7 @@ export function dessinerDocument(doc: Doc, d: DonneesDocument, SwissQRBill?: Cto
     doc.text(l.libelle, col.libelle, y, { width: larg.libelle })
     doc.text(quantite(l.quantite), col.qte, y, { width: larg.qte, align: 'right' })
     doc.text(montant(l.prix_unitaire_centimes, d.devise), col.pu, y, { width: larg.pu, align: 'right' })
-    doc.text(`${l.taux_tva}%`, col.tva, y, { width: larg.tva, align: 'right' })
+    doc.text(d.type === 'commande' ? '' : `${l.taux_tva}%`, col.tva, y, { width: larg.tva, align: 'right' })
     doc.text(montant(ht, d.devise), col.total, y, { width: larg.total, align: 'right' })
     y += Math.max(h, 10) + 2 * MM
   }
@@ -133,10 +133,14 @@ export function dessinerDocument(doc: Doc, d: DonneesDocument, SwissQRBill?: Cto
     doc.text(valeur, col.total, y, { width: larg.total, align: 'right' })
     y += (gras ? 6 : 5) * MM
   }
+  if (d.type === 'commande') {
+    if (tot.ht > 0) ligneTotal(`${t('documents.totalIndicatif')} ${d.devise}`, montant(tot.ht, d.devise), true)
+  } else {
   ligneTotal(t('documents.totalHt'), montant(tot.ht, d.devise))
   for (const v of tvaParTaux(d.lignes)) ligneTotal(t('documents.tvaSur', { taux: v.taux, base: montant(v.base, d.devise) }), montant(v.tva, d.devise))
   if (aPayer !== tot.ttc) ligneTotal(t('documents.arrondi'), montant(aPayer - tot.ttc, d.devise))
   ligneTotal(`${d.type === 'avoir' ? t('documents.totalAvoir') : t('documents.totalTtc')} ${d.devise}`, montant(aPayer, d.devise), true)
+  }
   const reste = aPayer - (d.dejaPaye ?? 0)
   if (d.type === 'facture' && d.dejaPaye) {
     ligneTotal(t('documents.dejaPaye'), montant(-d.dejaPaye, d.devise))
@@ -180,7 +184,7 @@ export function dessinerDocument(doc: Doc, d: DonneesDocument, SwissQRBill?: Cto
   }
 
   // ----- Filigrane PROVISOIRE ------------------------------------------
-  if (provisoire && d.type !== 'devis') {
+  if (provisoire && d.type !== 'devis' && d.type !== 'commande') {
     const pages = doc.bufferedPageRange()
     for (let i = pages.start; i < pages.start + pages.count; i++) {
       doc.switchToPage(i)

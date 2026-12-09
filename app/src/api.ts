@@ -187,7 +187,7 @@ export async function anonymiserClient(id: string): Promise<void> {
 }
 
 /** Envoie un devis, une facture ou un avoir par email (PDF fabriqué dans l'app). */
-export async function envoyerDocument(type: 'devis' | 'facture' | 'avoir', id: string, pdfBase64: string, message = ''): Promise<string> {
+export async function envoyerDocument(type: 'devis' | 'facture' | 'avoir' | 'commande', id: string, pdfBase64: string, message = ''): Promise<string> {
   const reponse = await appelAuthentifie(`/api/documents/${type}/${id}/envoyer`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pdf: pdfBase64, message }),
   })

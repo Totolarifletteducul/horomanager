@@ -45,6 +45,12 @@ describe('PDF des documents', () => {
     const { octets } = await rendre({ ...base, numero: null })
     expect(octets.length).toBeGreaterThan(1000)
   })
+  it('bon de commande fournisseur : sans TVA ni filigrane', async () => {
+    const { pages } = await rendre({ ...base, type: 'commande', numero: null, blocPaiement: 'aucun',
+      lignes: [{ type: 'piece', libelle: 'Tige de remontoir — Réf. T-2824', quantite: 5, prix_unitaire_centimes: 850, taux_tva: 0 }] })
+    expect(pages).toBe(1)
+    expect(titreDocument({ type: 'commande', numero: 'C-2026-0001' })).toBe('Commande C-2026-0001')
+  })
   it('devis et avoir en euros sans IBAN', async () => {
     const atelier = { ...base.atelier, pays: 'FR', iban: null }
     await expect(rendre({ ...base, type: 'devis', devise: 'EUR', atelier, blocPaiement: 'aucun', valideJusquAu: '2027-01-08' })).resolves.toBeTruthy()

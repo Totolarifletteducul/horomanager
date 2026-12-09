@@ -288,6 +288,17 @@ const pieces = new Table({
   updated_at: column.text,
 })
 
+const pieces_fournisseurs = new Table({
+  atelier_id: column.text,
+  piece_id: column.text,
+  fournisseur_id: column.text,
+  reference_fournisseur: column.text,
+  prix_achat_centimes: column.integer,
+  delai_jours: column.integer,
+  created_at: column.text,
+  updated_at: column.text,
+})
+
 const prestations = new Table({
   atelier_id: column.text,
   libelle: column.text,
@@ -382,6 +393,7 @@ export const AppSchema = new Schema({
   paiements,
   photos,
   pieces,
+  pieces_fournisseurs,
   prestations,
   reparation_statuts,
   reparations,

@@ -1,0 +1,90 @@
+TESTER L'ÉTAPE B5 (STOCK, FOURNISSEURS, COMMANDES)
+==================================================
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+1. METTRE LA BASE À JOUR (migration 0016)
+-----------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0016_stock_commandes.sql » puis « Migrations a jour. »
+(0016 : plusieurs fournisseurs par pièce ; réception des commandes faite par la base.)
+
+2. REDÉMARRER L'API ET POWERSYNC (nouvelle table à synchroniser)
+----------------------------------------------------------------
+    docker compose restart api powersync
+
+3. TESTS DE L'API (38 tests)
+----------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu : « OK (38 tests, … ) ».
+
+Pas de nouveau paquet pour l'app : rechargez simplement la page dans Chrome.
+
+
+4. FOURNISSEURS (compte horloger@demo.local)
+--------------------------------------------
+[ ] Menu Fournisseurs -> « Nouveau fournisseur » : nom, email (le vôtre, pour
+    tester), délai 5 jours -> Enregistrer. Cliquer dessus le rouvre.
+
+5. PIÈCES
+---------
+[ ] Menu Stock -> « Nouvelle pièce » : « Tige de remontoir », calibres
+    « ETA 2824-2, Sellita SW200-1 », emplacement « Tiroir A3 », seuil 3,
+    prix d'achat 8.50, prix de vente 25.00, fournisseur habituel = le vôtre.
+[ ] Sur la fiche : « Entrée » de 2 avec la raison « Stock initial » ->
+    En stock 2, Disponible 2. Le journal montre la ligne.
+[ ] « Correction » de -1 sans raison -> refusé ; avec « Pièce abîmée » -> OK.
+[ ] Fournisseurs et prix : ajouter un 2e fournisseur avec sa référence et son prix.
+[ ] Liste Stock : taper « 2824 » dans la case Calibre -> la pièce apparaît ;
+    « sw 200 » aussi ; « 2892 » non.
+[ ] Compte proprio : la « Valeur du stock » s'affiche en haut. Compte
+    horloger : pas de valeur. Compte comptoir : rien n'est modifiable.
+
+6. À COMMANDER ET COMMANDE
+--------------------------
+[ ] Onglet « À commander » : la tige (disponible 1 ≤ seuil 3) est proposée
+    chez votre fournisseur, quantité 5. « Créer la commande ».
+[ ] La commande brouillon s'ouvre : changer une quantité, ajouter une pièce,
+    en retirer une. « PDF » : bon de commande sans TVA.
+[ ] « Marquer comme envoyée » : lignes figées, le numéro C-2026-… arrive.
+[ ] « Envoyer au fournisseur par email » -> l'email est dans Mailpit
+    (http://localhost:8025) avec le PDF.
+[ ] Revenir à « À commander » : la tige n'y est plus (elle est en commande).
+
+7. RÉCEPTION
+------------
+[ ] Sur la commande : mettre 2 dans « Reçu » -> « Enregistrer la réception ».
+    Quelques secondes après : statut « Reçue en partie », la pièce a +2.
+[ ] Mettre le reste (bouton « Tout est arrivé ») -> statut « Reçue ».
+[ ] Essayer de baisser une quantité reçue : impossible.
+
+8. PIÈCE POUR UNE RÉPARATION
+----------------------------
+[ ] Ouvrir une réparation « En réparation » -> onglet Pièces -> choisir une
+    pièce -> « Commander pour cette réparation ». La réparation passe
+    « Attente pièces » ; la ligne apparaît dans « En commande pour cette réparation ».
+[ ] Ouvrir la commande (lien), « Marquer comme envoyée », puis « Tout est
+    arrivé » -> « Enregistrer la réception ».
+[ ] Retour sur la réparation : elle est repassée « En réparation » (historique :
+    « Pièces reçues »), et la pièce est « réservée » pour elle.
+
+9. INVENTAIRE
+-------------
+[ ] Onglet « Inventaire » : saisir un compte différent du stock pour 2 pièces
+    -> l'écart s'affiche -> « Valider l'inventaire (2 écarts) ».
+[ ] La fiche de ces pièces montre une « Correction — Inventaire du … ».
+
+10. DEUX POSTES
+---------------
+[ ] Ouvrir la même commande envoyée dans Chrome et dans Edge (deux comptes),
+    noter la même réception sur les deux -> le stock n'augmente qu'une fois.
+
+Si tout est coché :
+
+    git add .
+    git commit -m "B5 stock fournisseurs commandes"

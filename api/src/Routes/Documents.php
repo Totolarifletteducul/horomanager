@@ -15,7 +15,8 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\App;
 
 /**
- * Envoi d'un devis, d'une facture ou d'un avoir par email, PDF en pièce jointe.
+ * Envoi d'un devis, d'une facture, d'un avoir (au client) ou d'un bon de
+ * commande (au fournisseur) par email, PDF en pièce jointe.
  * Le PDF est fabriqué dans l'app (même rendu que l'aperçu) ; l'API vérifie :
  *  - que le document existe sur le serveur, dans l'atelier de la personne ;
  *  - qu'il a son numéro définitif (une facture PROVISOIRE ne part jamais) ;
@@ -37,7 +38,7 @@ final class Documents
     {
         $s = Session::exiger($requete);
         $type = (string) ($args['type'] ?? '');
-        if (!in_array($type, ['devis', 'facture', 'avoir'], true)) {
+        if (!in_array($type, ['devis', 'facture', 'avoir', 'commande'], true)) {
             throw ApiErreur::introuvable();
         }
         $id = Http::uuid($args['id'] ?? null, 'id');
@@ -62,6 +63,9 @@ final class Documents
                 'avoir' => "SELECT v.numero, v.statut, c.email, c.prenom, c.nom, a.nom AS atelier, a.email AS atelier_email
                               FROM avoirs v JOIN factures f ON f.id = v.facture_id JOIN clients c ON c.id = f.client_id
                               JOIN ateliers a ON a.id = v.atelier_id WHERE v.id = :id",
+                'commande' => "SELECT c.numero, c.statut, f.email, NULL AS prenom, f.nom, a.nom AS atelier, a.email AS atelier_email
+                                 FROM commandes_fournisseurs c JOIN fournisseurs f ON f.id = c.fournisseur_id
+                                 JOIN ateliers a ON a.id = c.atelier_id WHERE c.id = :id",
             };
             $q = $pdo->prepare($sql);
             $q->execute([':id' => $id]);
@@ -75,20 +79,25 @@ final class Documents
             'devis' => $doc['numero'] !== null && $doc['statut'] !== 'brouillon',
             'facture' => $doc['statut'] === 'emise',
             'avoir' => $doc['statut'] === 'emis',
+            'commande' => $doc['numero'] !== null && !in_array($doc['statut'], ['brouillon', 'annulee'], true),
         };
         if (!$definitif) {
-            throw ApiErreur::conflit($type === 'devis'
-                ? 'Ce devis est encore en brouillon : passez-le en « envoyé » avant de l’envoyer par email.'
+            throw ApiErreur::conflit($type === 'devis' || $type === 'commande'
+                ? 'Ce document est encore en brouillon : passez-le en « envoyé » avant de l’envoyer par email.'
                 : 'Ce document est PROVISOIRE : il ne peut pas être envoyé avant son émission et sa synchronisation.');
         }
         if (empty($doc['email']) || !filter_var($doc['email'], FILTER_VALIDATE_EMAIL)) {
-            throw new ApiErreur(422, 'sans_email', "Ce client n'a pas d'adresse email valide : ajoutez-la sur sa fiche.");
+            throw new ApiErreur(422, 'sans_email', $type === 'commande'
+                ? "Ce fournisseur n'a pas d'adresse email valide : ajoutez-la sur sa fiche."
+                : "Ce client n'a pas d'adresse email valide : ajoutez-la sur sa fiche.");
         }
 
-        $nomDoc = ['devis' => 'Devis', 'facture' => 'Facture', 'avoir' => 'Avoir'][$type];
+        $nomDoc = ['devis' => 'Devis', 'facture' => 'Facture', 'avoir' => 'Avoir', 'commande' => 'Commande'][$type];
         $client = trim(($doc['prenom'] ?? '') . ' ' . ($doc['nom'] ?? ''));
         $texte = "Bonjour {$client},\n\n"
-            . "Veuillez trouver en pièce jointe notre " . mb_strtolower($nomDoc) . " {$doc['numero']}.\n\n"
+            . ($type === 'commande'
+                ? "Veuillez trouver en pièce jointe notre commande {$doc['numero']}. Merci de nous confirmer la disponibilité et le délai.\n\n"
+                : "Veuillez trouver en pièce jointe notre " . mb_strtolower($nomDoc) . " {$doc['numero']}.\n\n")
             . ($message !== '' ? $message . "\n\n" : '')
             . "Meilleures salutations,\n{$doc['atelier']}"
             . ($doc['atelier_email'] ? "\n{$doc['atelier_email']}" : '');

@@ -40,6 +40,7 @@ final class Droits
         'avoir_lignes'           => self::PROPRIO,
         'fournisseurs'           => self::ATELIER,
         'pieces'                 => self::ATELIER,
+        'pieces_fournisseurs'    => self::ATELIER,
         'commandes_fournisseurs' => self::ATELIER,
         'commande_lignes'        => self::ATELIER,
         'mouvements_stock'       => self::ATELIER,
@@ -53,12 +54,13 @@ final class Droits
         'proprietaire' => [
             'prestations', 'clients', 'montres', 'reparations', 'temps_passes', 'mesures_reglage',
             'tests_etancheite', 'photos', 'devis', 'devis_lignes', 'factures', 'facture_lignes',
-            'paiements', 'avoirs', 'avoir_lignes', 'fournisseurs', 'pieces',
+            'paiements', 'avoirs', 'avoir_lignes', 'fournisseurs', 'pieces', 'pieces_fournisseurs',
             'commandes_fournisseurs', 'commande_lignes',
         ],
         // facture_lignes : seulement sur une facture en brouillon (la base refuse sur une émise)
         'horloger' => [
             'temps_passes', 'mesures_reglage', 'tests_etancheite', 'photos', 'devis_lignes', 'facture_lignes', 'commande_lignes',
+            'pieces_fournisseurs',
         ],
         'comptoir' => ['photos', 'devis_lignes', 'facture_lignes'],
     ];

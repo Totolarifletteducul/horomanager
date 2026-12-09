@@ -56,7 +56,7 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
 - Montants en centimes (entiers) + code devise (CHF, EUR). Prix unitaires HT.
 
 ## Base de données (déjà en place — voir docs/base-de-donnees.txt)
-- Migrations dans db/migrations (0001 à 0015), appliquées par db/migrer.sh.
+- Migrations dans db/migrations (0001 à 0016), appliquées par db/migrer.sh.
 - Rôles : horo_api (l'API, soumis à la RLS), powersync_role (réplication),
   portail_role (page publique, aucune table, seulement portail_suivi()).
 - L'API pose le contexte à chaque transaction : app.atelier_id et app.membre_id
@@ -156,6 +156,18 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           delai_paiement_jours, validite_devis_jours sur ateliers. Droits :
           horloger et comptoir peuvent retirer une ligne de facture brouillon.
           Page Paramètres : partie Facturation seulement.
-- [ ] B5 … B9
+- [x] B5  Stock, fournisseurs, commandes : écrit le 09.12.2026 (76 tests Vitest, 38 PHPUnit,
+          build OK) — vérifié sur le PC le 10.12.2026 (docs/test-B5.txt). Calculs : app/src/stock.ts
+          (même calcul que stock_pieces) ; écritures : app/src/actionsStock.ts.
+          Migration 0016 : table pieces_fournisseurs (plusieurs fournisseurs/prix par
+          pièce) ; réception faite par la base quand quantite_recue augmente (entrée de
+          la différence, une seule fois ; réservation pour la réparation de la ligne ;
+          réparation attente_pieces -> en_reparation quand tout est arrivé ; statut de
+          la commande) ; lignes figées après envoi. « Commander pour cette réparation »
+          (onglet Pièces) : ligne liée + réparation en attente_pieces (ne PAS réserver
+          avant : la base réserve à la réception). Bon de commande PDF + email au
+          fournisseur (route documents, type commande). Valeur du stock : propriétaire.
+          Hors-ligne : la réception est notée, le stock bouge à la synchronisation.
+- [ ] B6 … B9
 - [ ] C1  [ ] C2  [ ] C3
 - [ ] D1  [ ] D2

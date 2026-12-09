@@ -41,6 +41,7 @@ streams:
       - SELECT * FROM paiements WHERE atelier_id = auth.parameter('atelier_id')
       - SELECT * FROM fournisseurs WHERE atelier_id = auth.parameter('atelier_id')
       - SELECT * FROM pieces WHERE atelier_id = auth.parameter('atelier_id')
+      - SELECT * FROM pieces_fournisseurs WHERE atelier_id = auth.parameter('atelier_id')
       - SELECT * FROM mouvements_stock WHERE atelier_id = auth.parameter('atelier_id')
       - SELECT * FROM commandes_fournisseurs WHERE atelier_id = auth.parameter('atelier_id')
       - SELECT * FROM commande_lignes WHERE atelier_id = auth.parameter('atelier_id')

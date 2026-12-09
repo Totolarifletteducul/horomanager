@@ -11,6 +11,7 @@ type Valeurs = Record<string, string | number | null>
 const TABLES_AUTORISEES = new Set([
   'clients', 'montres', 'reparations', 'temps_passes', 'ateliers',
   'devis', 'factures', 'avoirs', 'paiements',
+  'pieces', 'fournisseurs', 'pieces_fournisseurs', 'commandes_fournisseurs',
 ])
 
 function verifierTable(table: string): void {
