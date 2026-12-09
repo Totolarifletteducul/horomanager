@@ -3,13 +3,15 @@
 // Page de test de la synchronisation (étape A4).
 // Protocole : docs/test-synchro.txt
 // =====================================================================
+// Outil réservé au propriétaire : créer des réparations de test, simuler une
+// coupure, comparer deux postes. Protocole : docs/test-synchro.txt
 import type { SyncStatus } from '@powersync/web'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import type { SessionLocale } from '../api'
-import { connecter, db, deconnecter, refus } from '../powersync/db'
+import Bouton from '../components/ui/Bouton.vue'
+import { db, refus } from '../powersync/db'
+import { basculerHorsLigne, enAttente, horsLigneSimule, session } from '../session'
 
-const props = defineProps<{ session: SessionLocale }>()
-const emit = defineEmits<{ deconnexion: [] }>()
+const atelierId = computed(() => session.value?.atelier.id ?? '')
 
 interface LigneReparation {
   id: string
@@ -23,21 +25,17 @@ interface LigneReparation {
   modele: string | null
 }
 
-const CLE_HORS_LIGNE = 'horo_hors_ligne_simule'
 const CLE_POSTE = 'horo_nom_poste'
 
 const reparations = ref<LigneReparation[]>([])
 const statut = ref<SyncStatus>(db.currentStatus)
-const enAttente = ref(0)
 const reseauNavigateur = ref(navigator.onLine)
-const horsLigneSimule = ref(localStorage.getItem(CLE_HORS_LIGNE) === '1')
 const nomPoste = ref(localStorage.getItem(CLE_POSTE) ?? '')
 const autresAteliers = ref<number | null>(null)
 const totalLignes = ref<number | null>(null)
 const message = ref('')
 
 const arret = new AbortController()
-let minuterie: ReturnType<typeof setInterval> | undefined
 
 // ---------------------------------------------------------------------
 // Indicateur en ligne / hors-ligne
@@ -57,13 +55,6 @@ const erreurSynchro = computed(() => {
   const flux = statut.value.dataFlowStatus
   return flux?.downloadError?.message ?? flux?.uploadError?.message ?? ''
 })
-
-async function basculerHorsLigne() {
-  horsLigneSimule.value = !horsLigneSimule.value
-  localStorage.setItem(CLE_HORS_LIGNE, horsLigneSimule.value ? '1' : '0')
-  if (horsLigneSimule.value) await deconnecter()
-  else await connecter()
-}
 
 function enregistrerPoste() {
   localStorage.setItem(CLE_POSTE, nomPoste.value.trim())
@@ -88,7 +79,7 @@ async function ajouterReparation() {
                               date_reception, etat_reception, sous_garantie, created_at, updated_at)
      VALUES (uuid(), ?, ?, ?, 'recue', 'normale', ?, ?, '{}', 0, ?, ?)`,
     [
-      props.session.atelier.id,
+      atelierId.value,
       montre.id,
       montre.client_id,
       `Test synchro ${maintenant.toLocaleTimeString('fr-CH')} (${poste})`,
@@ -119,7 +110,7 @@ async function verifierAtelier() {
     'fournisseurs', 'pieces', 'mouvements_stock', 'commandes_fournisseurs', 'commande_lignes',
     'mesures_reglage', 'tests_etancheite', 'photos',
   ]
-  const a = props.session.atelier.id
+  const a = atelierId.value
   const autres = tables.map((t) => `SELECT count(*) AS n FROM ${t} WHERE atelier_id <> ?`).join(' UNION ALL ')
   const tous = tables.map((t) => `SELECT count(*) AS n FROM ${t}`).join(' UNION ALL ')
   const r1 = await db.get<{ n: number }>(
@@ -136,7 +127,7 @@ async function verifierAtelier() {
 // ---------------------------------------------------------------------
 const surReseau = () => (reseauNavigateur.value = navigator.onLine)
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('online', surReseau)
   window.addEventListener('offline', surReseau)
 
@@ -153,32 +144,19 @@ onMounted(async () => {
     { signal: arret.signal },
   )
 
-  minuterie = setInterval(async () => {
-    enAttente.value = (await db.getUploadQueueStats()).count
-  }, 1000)
-
-  if (!horsLigneSimule.value) await connecter()
 })
 
 onUnmounted(() => {
   arret.abort()
-  clearInterval(minuterie)
   window.removeEventListener('online', surReseau)
   window.removeEventListener('offline', surReseau)
 })
 </script>
 
 <template>
-  <main class="page">
-    <header class="entete">
-      <div>
-        <h1>Test de synchronisation</h1>
-        <p class="sous-titre">
-          {{ session.atelier.nom }} — {{ session.utilisateur.nom_affiche }} ({{ session.utilisateur.role }})
-        </p>
-      </div>
-      <button class="discret" @click="emit('deconnexion')">Se déconnecter</button>
-    </header>
+  <div class="page">
+    <h1>Test de synchronisation</h1>
+    <p class="aide">Outil de vérification (étape A4). Protocole : docs/test-synchro.txt</p>
 
     <section class="indicateurs">
       <div class="indicateur" :class="etat.classe"><span class="pastille"></span>{{ etat.texte }}</div>
@@ -194,10 +172,10 @@ onUnmounted(() => {
         Nom de ce poste
         <input v-model="nomPoste" placeholder="ex. Poste A" @change="enregistrerPoste" />
       </label>
-      <button @click="ajouterReparation">Ajouter une réparation de test</button>
-      <button :class="horsLigneSimule ? 'vert' : 'orange'" @click="basculerHorsLigne">
+      <Bouton @click="ajouterReparation">Ajouter une réparation de test</Bouton>
+      <Bouton :variante="horsLigneSimule ? 'principal' : 'danger'" @click="basculerHorsLigne">
         {{ horsLigneSimule ? 'Repasser en ligne' : 'Passer hors-ligne' }}
-      </button>
+      </Bouton>
     </section>
     <p v-if="message" class="erreur">{{ message }}</p>
 
@@ -252,12 +230,37 @@ onUnmounted(() => {
 
     <section class="carte">
       <h2>Contrôle d'isolement (scénario S5)</h2>
-      <button @click="verifierAtelier">Vérifier la base locale</button>
+      <Bouton variante="secondaire" @click="verifierAtelier">Vérifier la base locale</Bouton>
       <p v-if="autresAteliers !== null">
         Lignes reçues au total : <strong>{{ totalLignes }}</strong> — dont lignes d'un autre atelier :
         <strong :class="autresAteliers === 0 ? 'texte-ok' : 'texte-erreur'">{{ autresAteliers }}</strong>
         {{ autresAteliers === 0 ? '✔ isolement respecté' : '✘ PROBLÈME' }}
       </p>
     </section>
-  </main>
+  </div>
 </template>
+
+<style scoped>
+.indicateurs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1rem; }
+.indicateur { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 8px; background: var(--surface); border: 2px solid var(--bord); }
+.indicateur.ok { border-color: var(--succes); }
+.indicateur.attente { border-color: var(--alerte); }
+.indicateur.hors { border-color: var(--danger); }
+.pastille { width: 10px; height: 10px; border-radius: 50%; background: var(--texte-doux); }
+.ok .pastille { background: var(--succes); }
+.attente .pastille { background: var(--alerte); }
+.hors .pastille { background: var(--danger); }
+.actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 20px 0 8px; }
+.poste { display: flex; flex-direction: column; gap: 4px; width: 200px; }
+.poste input, td input, td select { min-height: var(--tactile); padding: 0.4rem 0.6rem; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--surface); }
+.carte { margin: 1rem 0; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; color: var(--texte-doux); font-weight: 600; padding: 6px; border-bottom: 2px solid var(--bord); }
+td { padding: 5px 6px; border-bottom: 1px solid var(--bord); }
+td input { width: 100%; }
+.numero { font-weight: 600; }
+.provisoire { background: #fff3cd; color: #7a5b00; padding: 2px 8px; border-radius: 10px; font-size: 0.9rem; }
+.refus { border-color: var(--danger); }
+.texte-ok { color: var(--succes); }
+.texte-erreur { color: var(--danger); }
+</style>

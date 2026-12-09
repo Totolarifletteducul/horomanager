@@ -1,0 +1,217 @@
+{
+  "app": {
+    "nom": "HoroManager Pro"
+  },
+  "commun": {
+    "annuler": "Annuler",
+    "fermer": "Fermer",
+    "enregistrer": "Enregistrer",
+    "rechercher": "Rechercher",
+    "aucunResultat": "Aucun résultat",
+    "chargement": "Chargement…",
+    "provisoire": "provisoire",
+    "aVenir": "Ce module arrive à l'étape {etape}.",
+    "selection": "Élément sélectionné : {id}"
+  },
+  "menu": {
+    "tableauDeBord": "Tableau de bord",
+    "reparations": "Réparations",
+    "clients": "Clients",
+    "montres": "Montres",
+    "devisFactures": "Devis & factures",
+    "stock": "Stock",
+    "fournisseurs": "Fournisseurs",
+    "parametres": "Paramètres",
+    "outilSynchro": "Test de synchro",
+    "ouvrirMenu": "Ouvrir le menu",
+    "fermerMenu": "Fermer le menu"
+  },
+  "connexion": {
+    "titre": "Connexion",
+    "email": "Email",
+    "motDePasse": "Mot de passe",
+    "seConnecter": "Se connecter",
+    "enCours": "Connexion…",
+    "choixAtelier": "Dans quel atelier travaillez-vous ?",
+    "comptesDemo": "Comptes de démo : proprio@demo.local, horloger@demo.local, comptoir@demo.local (Genève), annecy@demo.local (Annecy) — mot de passe demo1234",
+    "erreur": "Connexion impossible.",
+    "seDeconnecter": "Se déconnecter",
+    "confirmerPerte": "{n} modification(s) ne sont pas encore envoyées au serveur. Elles seront perdues si vous vous déconnectez. Continuer ?",
+    "sessionExpiree": "Session expirée : reconnectez-vous pour reprendre la synchronisation.",
+    "reconnecter": "Se reconnecter"
+  },
+  "synchro": {
+    "enLigne": "En ligne",
+    "connexion": "Connexion…",
+    "horsLigne": "Hors-ligne",
+    "horsLigneSimule": "Hors-ligne (simulé)",
+    "serveurInjoignable": "Serveur injoignable",
+    "enAttente": "{n} en attente",
+    "aJour": "À jour",
+    "derniereSynchro": "Dernière synchronisation : {heure}",
+    "jamais": "jamais",
+    "passerHorsLigne": "Passer hors-ligne",
+    "repasserEnLigne": "Repasser en ligne",
+    "refusTitre": "Modification refusée par le serveur",
+    "refusTexte": "{table} : {message}"
+  },
+  "recherche": {
+    "placeholder": "Rechercher une réparation, un client, une montre…",
+    "raccourci": "Ctrl+K",
+    "reparations": "Réparations",
+    "clients": "Clients",
+    "montres": "Montres",
+    "minimum": "Tapez au moins 2 caractères."
+  },
+  "theme": {
+    "clair": "Mode clair",
+    "sombre": "Mode sombre"
+  },
+  "pages": {
+    "tableauDeBord": {
+      "titre": "Tableau de bord",
+      "etape": "B8"
+    },
+    "reparations": {
+      "titre": "Réparations",
+      "etape": "B3"
+    },
+    "clients": {
+      "titre": "Clients",
+      "etape": "B2"
+    },
+    "montres": {
+      "titre": "Montres",
+      "etape": "B2"
+    },
+    "devisFactures": {
+      "titre": "Devis & factures",
+      "etape": "B4"
+    },
+    "stock": {
+      "titre": "Stock",
+      "etape": "B5"
+    },
+    "fournisseurs": {
+      "titre": "Fournisseurs",
+      "etape": "B5"
+    },
+    "parametres": {
+      "titre": "Paramètres",
+      "etape": "D2"
+    },
+    "interdit": {
+      "titre": "Accès réservé",
+      "texte": "Votre rôle ne donne pas accès à cette page."
+    },
+    "introuvable": {
+      "titre": "Page introuvable",
+      "texte": "Cette adresse n'existe pas.",
+      "retour": "Retour au tableau de bord"
+    }
+  },
+  "tableau": {
+    "trierPar": "Trier par {colonne}",
+    "vide": "Rien à afficher pour l'instant."
+  },
+  "roles": {
+    "proprietaire": "propriétaire",
+    "horloger": "horloger",
+    "comptoir": "comptoir"
+  },
+  "statuts": {
+    "recue": "Reçue",
+    "diagnostic": "Diagnostic",
+    "devis_envoye": "Devis envoyé",
+    "attente_pieces": "Attente pièces",
+    "en_reparation": "En réparation",
+    "controle_qualite": "Contrôle qualité",
+    "prete": "Prête",
+    "rendue": "Rendue",
+    "annulee": "Annulée"
+  },
+  "tableauDeBord": {
+    "bienvenue": "Bonjour {nom}",
+    "enCours": "Réparations en cours",
+    "pretes": "Prêtes à rendre",
+    "clients": "Clients",
+    "montres": "Montres"
+  },
+  "clients": {
+    "client": "Client",
+    "nouveau": "Nouveau client",
+    "modifier": "Modifier le client",
+    "rechercher": "Nom, téléphone, email ou ville…",
+    "civilite": "Civilité",
+    "mme": "Mme",
+    "m": "M.",
+    "prenom": "Prénom",
+    "nom": "Nom",
+    "telephone": "Téléphone",
+    "email": "Email",
+    "adresse": "Adresse",
+    "codePostal": "NPA / code postal",
+    "ville": "Ville",
+    "pays": "Pays",
+    "langue": "Langue",
+    "consentement": "Accepte les rappels par email (montre prête, garantie)",
+    "notes": "Notes",
+    "erreurNom": "Le nom est obligatoire.",
+    "erreurEmail": "Cet email ne semble pas valide.",
+    "doublonTitre": "Ce client existe peut-être déjà :",
+    "doublon_telephone": "même téléphone",
+    "doublon_email": "même email",
+    "utiliserExistant": "Utiliser ce client",
+    "cree": "Client créé",
+    "modifie": "Client modifié",
+    "introuvable": "Client introuvable (supprimé, ou pas encore synchronisé).",
+    "coordonnees": "Coordonnées",
+    "totalDepense": "Total facturé",
+    "resume": "{montres} montre(s) · {reparations} réparation(s)",
+    "historique": "Historique des réparations",
+    "rgpdTitre": "Données personnelles (RGPD / nLPD)",
+    "rgpdTexte": "Sur demande du client : lui remettre toutes ses données, ou les effacer. Les réparations et factures sont gardées (anonymes) pour la comptabilité.",
+    "exporter": "Exporter les données du client",
+    "exportFait": "Fichier d'export téléchargé",
+    "anonymiser": "Anonymiser",
+    "anonymiserTitre": "Anonymiser ce client ?",
+    "anonymiserExplication": "Le nom, les coordonnées et les notes seront définitivement effacés, y compris de l'historique des modifications. Les montres, réparations et factures restent, rattachées à un « Client anonymisé ». Cette action ne peut pas être annulée.",
+    "anonymiserConfirmer": "Je confirme l'effacement des données de {nom}",
+    "anonymiserEnLigne": "L'anonymisation se fait sur le serveur : reconnectez-vous à internet.",
+    "anonymise": "Client anonymisé",
+    "anonymiserEchec": "Anonymisation impossible",
+    "estAnonymise": "Client anonymisé le {date}."
+  },
+  "montres": {
+    "montre": "Montre",
+    "nouvelle": "Nouvelle montre",
+    "modifier": "Modifier la montre",
+    "rechercher": "Marque, modèle, référence, n° de série, client…",
+    "proprietaire": "Propriétaire",
+    "marque": "Marque",
+    "modele": "Modèle",
+    "reference": "Référence",
+    "numeroSerie": "N° de série",
+    "calibre": "Calibre",
+    "annee": "Année",
+    "erreurClient": "Choisissez le propriétaire de la montre.",
+    "erreurMarque": "La marque est obligatoire.",
+    "erreurAnnee": "Année entre 1700 et 2100.",
+    "serieExiste": "Ce n° de série existe déjà : {montre}. La montre revient peut-être.",
+    "ouvrirFiche": "Ouvrir sa fiche",
+    "creee": "Montre créée",
+    "modifiee": "Montre modifiée",
+    "introuvable": "Montre introuvable (supprimée, ou pas encore synchronisée).",
+    "caracteristiques": "Caractéristiques",
+    "historique": "Historique des réparations de cette montre",
+    "sousGarantie": "Encore sous garantie",
+    "sousGarantieDetail": "La réparation {numero} est garantie jusqu'au {date}. Vérifiez si le problème est couvert avant de faire un devis."
+  },
+  "reparations": {
+    "statut": "Statut",
+    "recueLe": "Reçue le",
+    "rendueLe": "Rendue le",
+    "finGarantie": "Fin de garantie",
+    "demande": "Demande du client"
+  }
+}

@@ -1,0 +1,68 @@
+TESTER L'ÉTAPE B2 (CLIENTS ET MONTRES)
+======================================
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+1. METTRE LA BASE À JOUR (migration 0013 : anonymisation)
+---------------------------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0013_anonymisation.sql » puis « Migrations a jour. »
+
+2. TESTS DE L'API (24 tests)
+----------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu : « OK (24 tests, … ) ».
+
+L'app (npm run dev) se met à jour toute seule : rechargez la page dans Chrome.
+
+
+3. CLIENTS (http://localhost:5173/clients, compte proprio@demo.local)
+---------------------------------------------------------------------
+[ ] La liste s'affiche ; taper quelques lettres d'un nom : la liste se filtre
+    à chaque touche. Essayer aussi un bout de téléphone (« 79 1 ») ou un email.
+[ ] « Nouveau client » : saisir un téléphone déjà utilisé par un client de démo
+    -> un cadre « Ce client existe peut-être déjà » apparaît, avec « Utiliser ce client ».
+[ ] Créer un client (nom obligatoire) -> sa fiche s'ouvre.
+[ ] Fiche client : coordonnées, case « Accepte les rappels », total facturé,
+    montres, historique des réparations. « Modifier le client » fonctionne.
+
+4. MONTRES (http://localhost:5173/montres)
+------------------------------------------
+[ ] « Nouvelle montre » : choisir le propriétaire en tapant son nom ; ses
+    coordonnées s'affichent sous le champ.
+[ ] Dans ce même formulaire, « Nouveau client » crée un client sans quitter
+    la fiche montre ; il est ensuite choisi automatiquement.
+[ ] Marque : une liste s'ouvre (Rolex, Omega…), mais on peut taper une autre marque.
+[ ] Saisir un n° de série déjà existant -> « Ce n° de série existe déjà ».
+[ ] Recherche par n° de série dans la liste (même en tapant sans les espaces
+    ou les tirets) -> la montre est retrouvée tout de suite. Ctrl+K aussi.
+[ ] Fiche montre : historique de ses réparations. Si une réparation précédente
+    a une date de fin de garantie à venir, un cadre vert « Encore sous garantie »
+    s'affiche.
+
+5. RGPD (sur la fiche d'un client que vous avez créé pour le test)
+------------------------------------------------------------------
+[ ] « Exporter les données du client » -> un fichier client-….json est téléchargé.
+[ ] « Anonymiser » -> fenêtre de confirmation, cocher la case, confirmer.
+    Le client disparaît de la liste ; ses montres et réparations restent,
+    rattachées à « Client anonymisé ».
+[ ] Avec comptoir@demo.local : le cadre RGPD n'apparaît pas.
+
+6. TESTS DE L'INTERFACE (32 tests)
+----------------------------------
+Dans une fenêtre PowerShell, dossier app :
+
+    cd app
+
+    npm test
+
+7. SAUVEGARDER (fenêtre du projet)
+----------------------------------
+    git add .
+
+    git commit -m "B2 clients et montres"

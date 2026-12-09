@@ -1,0 +1,85 @@
+/* =====================================================================
+   Styles de base : lisibles à l'établi.
+   - texte 16 px minimum (17 px sur tablette et téléphone) ;
+   - zones tactiles de 44 px minimum ;
+   - mode clair / sombre par variables (attribut data-theme sur <html>).
+   La police Inter est servie localement (paquet @fontsource) : aucun Google Fonts.
+   ===================================================================== */
+@import '@fontsource-variable/inter';
+
+:root {
+  --police: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --taille: 16px;
+  --tactile: 44px;
+  --rayon: 8px;
+  --rayon-grand: 12px;
+
+  --fond: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #efede8;
+  --texte: #1d1d1b;
+  --texte-doux: #5f5e5a;
+  --bord: #dcdad4;
+  --accent: #1f4e79;
+  --accent-texte: #ffffff;
+  --accent-doux: #e3ecf5;
+  --danger: #b42318;
+  --succes: #2e7d32;
+  --alerte: #b45309;
+  --focus: #2f6fb0;
+  --ombre: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme='sombre'] {
+  --fond: #161616;
+  --surface: #202020;
+  --surface-2: #2a2a2a;
+  --texte: #f0efeb;
+  --texte-doux: #b3b1ab;
+  --bord: #3a3a38;
+  --accent: #7fb0e0;
+  --accent-texte: #0e1d2b;
+  --accent-doux: #22323f;
+  --danger: #f2827a;
+  --succes: #7ccf82;
+  --alerte: #f0b35b;
+  --focus: #8fc1f0;
+  --ombre: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: var(--taille); }
+@media (max-width: 900px) { html { font-size: 17px; } }
+
+body {
+  margin: 0;
+  font-family: var(--police);
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--fond);
+  color: var(--texte);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.75rem; font-weight: 650; }
+h2 { font-size: 1.2rem; margin: 0 0 0.6rem; font-weight: 600; }
+p { margin: 0 0 0.75rem; }
+a { color: var(--accent); }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+input, select, textarea, button { font: inherit; color: inherit; }
+
+.aide { color: var(--texte-doux); font-size: 0.95rem; }
+.erreur { color: var(--danger); }
+.carte {
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  border-radius: var(--rayon-grand);
+  padding: 1.1rem 1.25rem;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}

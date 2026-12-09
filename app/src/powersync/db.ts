@@ -32,8 +32,23 @@ export interface Refus {
 }
 export const refus = ref<Refus[]>([])
 
+/** Vrai si le serveur refuse la session (mot de passe changé, compte désactivé…). */
+export const sessionExpiree = ref(false)
+
+type EcouteurRefus = (r: Refus) => void
+const ecouteursRefus: EcouteurRefus[] = []
+export function surRefus(ecouteur: EcouteurRefus): void {
+  ecouteursRefus.push(ecouteur)
+}
+
 function noterRefus(table: string, op: string, message: string) {
-  refus.value = [{ quand: new Date().toLocaleTimeString('fr-CH'), table, op, message }, ...refus.value].slice(0, 20)
+  const r = { quand: new Date().toLocaleTimeString('fr-CH'), table, op, message }
+  refus.value = [r, ...refus.value].slice(0, 20)
+  ecouteursRefus.forEach((f) => f(r))
+}
+
+function verifierSession(erreur: unknown): void {
+  if (erreur instanceof ErreurApi && erreur.statut === 401) sessionExpiree.value = true
 }
 
 // ---------------------------------------------------------------------
@@ -48,7 +63,11 @@ let adressePowerSync: string = import.meta.env.VITE_POWERSYNC_URL ?? ADRESSE_DEV
 const authentificateur = {
   async resolveCredentials(): Promise<string> {
     if (jetonEnCache && jetonEnCache.expire > Date.now() + 20_000) return jetonEnCache.token
-    const reponse = await jetonPowerSync()
+    const reponse = await jetonPowerSync().catch((e) => {
+      verifierSession(e)
+      throw e
+    })
+    sessionExpiree.value = false
     jetonEnCache = { token: reponse.token, expire: new Date(reponse.expires_at).getTime() }
     if (!import.meta.env.DEV) adressePowerSync = reponse.endpoint
     return reponse.token
@@ -79,6 +98,7 @@ async function envoyer({ database }: { database: CommonPowerSyncDatabase }): Pro
         if (r.statut === 'refuse') noterRefus(r.table, r.op, r.message ?? 'Refusé')
       }
     } catch (erreur) {
+      verifierSession(erreur)
       // Réseau coupé, serveur indisponible, session à renouveler : on garde la
       // transaction, PowerSync réessaiera automatiquement dans quelques secondes.
       if (!(erreur instanceof ErreurApi) || erreur.statut >= 500 || erreur.statut === 401 || erreur.statut === 429) {
@@ -110,5 +130,7 @@ export async function deconnecter(): Promise<void> {
 /** Déconnexion de l'utilisateur : on efface aussi la base locale. */
 export async function effacerTout(): Promise<void> {
   jetonEnCache = null
+  sessionExpiree.value = false
+  refus.value = []
   await db.disconnectAndClear()
 }

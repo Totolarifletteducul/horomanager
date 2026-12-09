@@ -26,6 +26,7 @@ final class Application
         Routes\PowerSync::enregistrer($app);
         Routes\Photos::enregistrer($app);
         Routes\Portail::enregistrer($app);
+        Routes\Clients::enregistrer($app);
 
         $app->get('/api/health', function (Request $requete, Response $reponse): Response {
             try {

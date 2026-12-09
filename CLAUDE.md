@@ -56,7 +56,7 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
 - Montants en centimes (entiers) + code devise (CHF, EUR). Prix unitaires HT.
 
 ## Base de données (déjà en place — voir docs/base-de-donnees.txt)
-- Migrations dans db/migrations (0001 à 0011), appliquées par db/migrer.sh.
+- Migrations dans db/migrations (0001 à 0013), appliquées par db/migrer.sh.
 - Rôles : horo_api (l'API, soumis à la RLS), powersync_role (réplication),
   portail_role (page publique, aucune table, seulement portail_suivi()).
 - L'API pose le contexte à chaque transaction : app.atelier_id et app.membre_id
@@ -120,6 +120,18 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           À retenir : les onglets d'un même navigateur partagent la même base locale
           (un navigateur = un poste) ; PowerSync passe par le proxy /powersync de Vite
           (le navigateur intégré bloque les appels vers un autre port).
+- [x] B1  Coque : écrite le 09.12.2026 (18 tests Vitest OK, build OK) — à vérifier sur
+          le PC (docs/test-B1.txt). vue-router 5, @powersync/vue, police Inter locale
+          (@fontsource), icônes @lucide/vue (locales), hors-ligne complet via
+          vite-plugin-pwa (version construite). Textes : app/src/i18n/fr.json.
+          Briques : app/src/components/ui/ (Bouton, Champ, SelecteurRecherche,
+          TableauTriable, BadgeStatut, Modale, Notifications). Vérifiée sur le PC.
+- [x] B2  Clients et montres : écrit le 09.12.2026 (32 tests Vitest, 24 PHPUnit) — à
+          vérifier sur le PC (docs/test-B2.txt). Recherche et doublons : app/src/clients.ts.
+          Modifications locales : app/src/donnees.ts (n'écrit que les champs changés).
+          RGPD : export JSON local (app/src/rgpd.ts) ; anonymisation côté serveur
+          (migration 0013, POST /api/clients/{id}/anonymiser, propriétaire seulement,
+          efface aussi les données du journal d'audit).
 - [ ] B1 … B9
 - [ ] C1  [ ] C2  [ ] C3
 - [ ] D1  [ ] D2

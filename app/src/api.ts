@@ -179,3 +179,9 @@ export async function seDeconnecter(): Promise<void> {
     ecrireSession(null)
   }
 }
+
+/** RGPD : anonymiser un client (propriétaire, en ligne uniquement). */
+export async function anonymiserClient(id: string): Promise<void> {
+  const reponse = await appelAuthentifie(`/api/clients/${id}/anonymiser`, { method: 'POST' })
+  if (!reponse.ok) throw await lireErreur(reponse)
+}

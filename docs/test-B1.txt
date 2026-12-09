@@ -1,0 +1,77 @@
+TESTER L'ÉTAPE B1 (COQUE DE L'APPLICATION)
+==========================================
+
+Une commande par ligne. Docker doit tourner (docker compose up -d).
+
+
+1. INSTALLER LES NOUVEAUX COMPOSANTS
+------------------------------------
+Dans la fenêtre où tourne l'app (Vite) : Ctrl+C pour l'arrêter. Puis :
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager\app"
+
+Supprimer les deux anciens fichiers de l'étape A4 (remplacés par pages/) :
+
+    Remove-Item src\components\Connexion.vue, src\components\PageSynchro.vue
+
+    npm install
+
+    npm run dev
+
+
+2. VÉRIFIER DANS CHROME (http://localhost:5173)
+-----------------------------------------------
+[ ] Connexion : proprio@demo.local / demo1234 -> le tableau de bord s'affiche
+    avec 4 compteurs (réparations en cours, prêtes, clients, montres).
+[ ] Menu de gauche : Tableau de bord, Réparations, Clients, Montres,
+    Devis & factures, Stock, Fournisseurs, Paramètres, Test de synchro.
+[ ] Réparations : la liste avec un badge de couleur par statut. Cliquer sur
+    le titre d'une colonne trie la liste ; un 2e clic inverse l'ordre.
+[ ] Ctrl+K : la recherche s'ouvre. Taper « rolex », puis « dupont » (ou un nom
+    de client de démo) -> résultats groupés ; cliquer en ouvre un.
+[ ] En haut : l'indicateur vert « En ligne · À jour ».
+[ ] Le bouton lune/soleil passe en mode sombre et revient.
+[ ] Fenêtre étroite (ou téléphone) : le menu devient un bouton ☰.
+[ ] Test de synchro : la page de l'étape A4 est dans le menu (propriétaire).
+    « Passer hors-ligne » -> l'indicateur du haut devient rouge ; ajouter une
+    réparation -> « 1 en attente » ; « Repasser en ligne » -> « À jour ».
+
+3. DROITS PAR RÔLE
+------------------
+[ ] Se déconnecter (icône en haut à droite), se connecter avec
+    comptoir@demo.local : pas de Paramètres ni de Test de synchro dans le menu.
+    Taper l'adresse http://localhost:5173/parametres -> « Accès réservé ».
+[ ] horloger@demo.local : Paramètres visible, Test de synchro non.
+
+
+4. HORS-LIGNE COMPLET (version installable)
+-------------------------------------------
+En mode développement (npm run dev), la page elle-même vient du serveur Vite.
+La version « construite » se garde dans le navigateur et s'ouvre sans réseau :
+
+    npm run build
+
+    npm run preview
+
+[ ] Ouvrir http://localhost:4173 dans Chrome, se connecter, attendre « À jour ».
+[ ] Dans la fenêtre PowerShell du preview : Ctrl+C (le serveur de l'app est arrêté).
+[ ] Recharger la page dans Chrome (F5) : l'app s'ouvre quand même, avec les
+    données. L'indicateur montre « Serveur injoignable » ou « Hors-ligne ».
+[ ] Relancer npm run preview : tout se resynchronise.
+Chrome propose aussi d'« installer » l'app (icône dans la barre d'adresse).
+
+
+5. TESTS AUTOMATIQUES
+---------------------
+    npm test
+
+Attendu : « Tests 18 passed ».
+
+
+6. SAUVEGARDER
+--------------
+Dans la fenêtre PowerShell du projet (pas celle de Vite) :
+
+    git add .
+
+    git commit -m "B1 coque de l'application"
