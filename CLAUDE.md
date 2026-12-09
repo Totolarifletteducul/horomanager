@@ -112,7 +112,14 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
 - [x] A3  API : écrite le 09.12.2026, 21 tests PHPUnit OK sur le PC le 09.12.2026.
           Routes : docs/api.txt. PHPMailer 7.5 (les versions 6 ont des failles).
           Migration 0012 (sessions, réinitialisation, limites). Stockage photos : RustFS.
-- [ ] A4  Synchro PowerSync + test des 5 scénarios (PORTE : rien de la phase B avant)
+- [x] A4  Synchro PowerSync : PORTE FRANCHIE le 09.12.2026 sur le PC.
+          S1 instantané, S2 (3 créations hors-ligne), S3 (champs différents : fusion ;
+          même champ : le dernier arrivé au serveur gagne), S4 (app fermée hors-ligne,
+          données intactes), S5 (Annecy : 0 ligne de Genève), bonus numéro provisoire.
+          Règles en Sync Streams (edition 3), SDK @powersync/web 2.7.
+          À retenir : les onglets d'un même navigateur partagent la même base locale
+          (un navigateur = un poste) ; PowerSync passe par le proxy /powersync de Vite
+          (le navigateur intégré bloque les appels vers un autre port).
 - [ ] B1 … B9
 - [ ] C1  [ ] C2  [ ] C3
 - [ ] D1  [ ] D2

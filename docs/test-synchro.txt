@@ -1,0 +1,184 @@
+TEST DE SYNCHRONISATION — ÉTAPE A4 (LA « PORTE »)
+==================================================
+
+But : prouver que la synchronisation tient, avant de construire les modules
+métier (étapes B). Tant que les 5 scénarios ne sont pas validés, on ne passe
+pas à la suite.
+
+Deux « postes » sur le même PC :
+  Poste A = Google Chrome    connecté avec proprio@demo.local
+  Poste B = Microsoft Edge   connecté avec horloger@demo.local
+(deux navigateurs différents = deux bases locales séparées, comme deux appareils)
+
+Mot de passe des comptes de démo : demo1234
+
+
+PRÉPARATION (une seule fois)
+----------------------------
+PowerShell, une ligne à la fois, dans le dossier du projet :
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+1. Recharger les règles de synchronisation (nouveau format Sync Streams) :
+
+    docker compose restart powersync
+
+   Puis vérifier, au bout de 20 secondes :
+
+    docker compose logs --tail 20 powersync
+
+   Attendu : des lignes « Replicating … » ou « Activated … », pas de « error ».
+
+2. Installer le nouveau composant de l'app (SDK PowerSync), dans une DEUXIÈME
+   fenêtre PowerShell (la première peut rester pour Docker) :
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager\app"
+
+    npm install
+
+    npm run dev
+
+   Laissez cette fenêtre ouverte (elle fait tourner l'app).
+
+3. Poste A : ouvrir Chrome sur http://localhost:5173
+   Se connecter avec proprio@demo.local / demo1234.
+   Dans « Nom de ce poste », taper : Poste A (puis Entrée).
+
+4. Poste B : ouvrir Edge sur http://localhost:5173
+   Se connecter avec horloger@demo.local / demo1234.
+   Nom du poste : Poste B.
+
+Sur les deux postes, l'indicateur doit passer au VERT :
+« En ligne — synchronisé en continu », et la liste des réparations de démo
+apparaît (numéros R-2026-…).
+
+Si l'indicateur reste rouge « Serveur injoignable » : voir PROBLÈMES en bas.
+
+
+S1 — CRÉATION VISIBLE SUR L'AUTRE POSTE EN MOINS DE 5 SECONDES
+---------------------------------------------------------------
+Faire :   Poste A : cliquer « Ajouter une réparation de test ».
+Voir :    - Poste A : la ligne apparaît tout de suite en haut, avec l'étiquette
+            jaune « provisoire », puis en 1 à 2 secondes un vrai numéro
+            (R-2026-00xx) la remplace.       <- c'est aussi le BONUS validé
+          - Poste B : la même ligne apparaît (avec son numéro) en moins de 5 s,
+            sans rien toucher.
+Si non :  - la ligne reste « provisoire » sur A et le compteur « en attente »
+            reste à 1 -> l'envoi au serveur échoue : regardez le cadre rouge
+            « Modifications refusées » s'il apparaît, et envoyez-moi
+            docker compose logs --tail 30 api
+          - A est bon mais B ne reçoit rien -> envoyez-moi
+            docker compose logs --tail 30 powersync
+
+
+S2 — 3 CRÉATIONS HORS-LIGNE, TOUT REMONTE AU RETOUR
+----------------------------------------------------
+Faire :   Poste A : cliquer « Passer hors-ligne » (bouton orange).
+          (Autre méthode, plus réaliste : F12 > onglet Network > liste
+           « No throttling » > choisir « Offline ».)
+          Cliquer 3 fois « Ajouter une réparation de test ».
+Voir :    - A : indicateur rouge « Hors-ligne », 3 lignes « provisoire »,
+            « Modifications en attente d'envoi : 3 ».
+          - B : rien de nouveau (normal, A est coupé).
+Faire :   A : cliquer « Repasser en ligne » (ou F12 : remettre « No throttling »).
+Voir :    - A : en quelques secondes, en attente = 0, les 3 lignes prennent
+            leur numéro.
+          - B : les 3 lignes arrivent.
+Si non :  envoyez-moi une capture de A et docker compose logs --tail 30 api
+
+
+S3 — DEUX POSTES HORS-LIGNE MODIFIENT LA MÊME RÉPARATION
+---------------------------------------------------------
+Choisir une réparation visible sur les deux postes (par ex. la dernière créée).
+
+Partie 1 : des champs DIFFÉRENTS
+Faire :   A et B : « Passer hors-ligne ».
+          A : dans la colonne « Demande du client », écrire « modifié par A »
+              puis Entrée.
+          B : dans la colonne « Diagnostic » de la même ligne, écrire
+              « modifié par B » puis Entrée.
+          A : « Repasser en ligne ». Attendre que « en attente » = 0.
+          B : « Repasser en ligne ».
+Voir :    sur les DEUX postes : Demande du client = « modifié par A »
+          ET Diagnostic = « modifié par B ». Rien n'est perdu : chaque poste
+          n'envoie que le champ qu'il a modifié.
+
+Partie 2 : le MÊME champ
+Faire :   A et B : « Passer hors-ligne ».
+          A : Diagnostic = « version A » (Entrée).
+          B : Diagnostic = « version B » (Entrée).
+          A : « Repasser en ligne », attendre « en attente » = 0.
+          B : « Repasser en ligne ».
+Voir :    sur les DEUX postes : Diagnostic = « version B ».
+Règle :   pour un même champ, la DERNIÈRE modification arrivée au serveur
+          gagne (ici B, reconnecté en second). L'autre valeur est remplacée
+          sur tous les postes. C'est le comportement attendu et prévisible ;
+          pour les champs sensibles (statut, montants), les étapes B
+          ajouteront des règles côté serveur (ex. statut qui ne recule pas).
+Si non :  notez ce que chaque poste affiche et envoyez-moi une capture.
+
+
+S4 — FERMER L'APP HORS-LIGNE, LA ROUVRIR
+----------------------------------------
+Faire :   A : « Passer hors-ligne ». Ajouter 1 réparation de test
+          (« provisoire », en attente = 1).
+          Fermer COMPLÈTEMENT Chrome (toutes les fenêtres).
+          Rouvrir Chrome sur http://localhost:5173
+Voir :    - la page s'ouvre directement, sans redemander le mot de passe ;
+          - indicateur « Hors-ligne (simulé) », la réparation « provisoire »
+            est toujours là, en attente = 1. Les données locales sont intactes.
+Faire :   « Repasser en ligne ».
+Voir :    en attente = 0, la réparation reçoit son numéro, B la voit.
+Note :    pour ce test on utilise le bouton (pas F12 Offline) : avec F12,
+          Chrome ne pourrait pas recharger la page elle-même, car l'app n'est
+          pas encore installée sur le PC. Ce sera le cas avec l'application
+          de bureau (étape C2), qui s'ouvrira même sans réseau.
+Si non :  envoyez-moi une capture.
+
+
+S5 — UN AUTRE ATELIER NE REÇOIT JAMAIS NOS DONNÉES
+--------------------------------------------------
+Faire :   B (Edge) : « Se déconnecter » (la base locale est effacée).
+          Se connecter avec annecy@demo.local / demo1234.
+Voir :    - en haut : « Atelier Démo Annecy » ;
+          - la liste ne contient AUCUNE des réparations créées sur A pendant
+            les tests (elles sont toutes à Genève) ;
+          - cliquer « Vérifier la base locale » :
+            « dont lignes d'un autre atelier : 0 ✔ isolement respecté ».
+Faire :   A (Genève) : « Ajouter une réparation de test ».
+Voir :    B (Annecy) ne la reçoit pas. Recliquer « Vérifier la base locale » :
+          toujours 0.
+Faire :   aussi sur A : « Vérifier la base locale » -> 0 également.
+Si non :  STOP — c'est un problème de sécurité : envoyez-moi une capture
+          et docker compose logs --tail 50 powersync
+
+
+BILAN
+-----
+Cochez :  [ ] S1   [ ] S2   [ ] S3 (partie 1 et 2)   [ ] S4   [ ] S5   [ ] Bonus
+Quand tout est coché, la porte A4 est franchie : l'architecture
+(PostgreSQL + PowerSync + API) est validée et les modules métier (B1 à B9)
+peuvent commencer.
+
+Sauvegarder :
+    git add .
+
+    git commit -m "A4 synchronisation validee"
+
+
+PROBLÈMES FRÉQUENTS
+-------------------
+Indicateur rouge « Serveur injoignable » en permanence
+  -> docker compose ps : powersync doit être « Up ». Sinon :
+     docker compose logs --tail 50 powersync   et envoyez-moi le résultat.
+  -> Le « Détail technique » sous les indicateurs donne la cause : envoyez-le.
+
+« Aucune montre dans la base locale »
+  -> la première synchronisation n'est pas finie : attendez quelques secondes.
+
+Page blanche
+  -> F12 > onglet Console : envoyez-moi les lignes rouges.
+
+« Modifications refusées par le serveur »
+  -> c'est voulu si la règle métier l'interdit (ex. comptoir qui supprime une
+     facture) ; le message dit pourquoi. Sinon, envoyez-moi le message.
