@@ -220,7 +220,15 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           Modèles fr/de/it/en : api/src/Modeles.php. Migration 0019. URL_PORTAIL (compose).
 - [-] C1  Migration Firebase : abandonnée le 10.12.2026 (Benjamin repart de zéro).
 - [ ] C2  [ ] C3
-- [x] D1  Production : écrit le 10.12.2026 — à vérifier sur le serveur
+- [x] D1  Production : écrit le 10.12.2026, INSTALLÉ ET VÉRIFIÉ sur le serveur le
+          10.12.2026 : HTTPS (4 sous-domaines), connexion, photos, QR en 4G, email de
+          test, sauvegarde + essai de restauration réussi, 12 tests de sécurité,
+          en-têtes, ports 5432/8080 fermés, aucun compte de démo. Reste de la checklist :
+          rapport du lundi, sauvegarde de 02h30, test S5 avant un 2e atelier (D2).
+          Appris à l'installation : formule VPS passée à 2 vCPU / 4 Go / 60 Go ; le
+          pare-feu Infomaniak (Manager > VPS > Firewall) doit ouvrir TCP 80/443 et UDP 443 ;
+          buckets créés dans le Manager (réplication activée, public désactivé) ;
+          SMTP = mot de passe d'« appareil » de la boîte proprio@horomanager.com.
           (docs/serveur-installation.txt puis docs/checklist-ouverture.txt).
           docker-compose.prod.yml (postgres, powersync + stockage, api Apache, taches,
           web = Caddy + app construite, outils). Seuls 80/443 publiés, versions figées
@@ -242,3 +250,27 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           Docs : serveur-installation, mise-a-jour-serveur, sauvegarde-restauration,
           checklist-ouverture.
 - [ ] D2
+- [x] E1  Évolutions demandées par Benjamin : écrit le 10.12.2026 (113 tests Vitest,
+          52 PHPUnit, 12 tests de sécurité sur base neuve, build OK ; écrans essayés dans
+          Chrome avec données locales) — VÉRIFIÉ sur le PC le 10.12.2026
+          (docs/test-E1.txt, parties A et B), puis déployé (partie C). Migration 0020 :
+          - rétablir une réparation annulée : trigger reparations_retablissement
+            (propriétaire seulement si un membre est connu, jamais vers « rendue »,
+            nouveau commentaire_statut obligatoire) ; UI ModaleRetablir.vue (statut
+            d'avant l'annulation proposé ; pièces non re-réservées) ;
+          - mesures_reglage.heure (0 ou 24, défaut 0 ; NULL local = 0) : grilles 0 h /
+            24 h avant/après, écart 0 h -> 24 h (ecart24h), tolérances 24 h dans les
+            profils (amplitude24_min_plat/pendu, variation_24h_max, reserve_min_pct 90) ;
+          - réserve de marche : montres.reserve_marche_h (annoncée, gardée sur la
+            montre), reparations.reserve_avant_h / reserve_apres_h ;
+          - contrôle qualité : point reserve_marche ajouté, valeur true | 'na' | false,
+            raisons des 'na' dans controle_qualite.raisons ; valide si aucun false.
+            Les points non applicables ne vont pas sur le bon de restitution ;
+          - infos client : reparations.client_voit_mesures / _etancheite / _reserve
+            (défaut false) ; ateliers.infos_client_defaut (JSON, cases cochées à la
+            réception) ; portail_suivi() et bon de restitution n'affichent que ce qui
+            est coché (+ mesures_apres_24h, reserve) ;
+          - prestations : catalogue dans Paramètres (CataloguePrestations.vue,
+            prestations.ts), propriétaire seulement, désactiver au lieu de supprimer,
+            « Ajouter les prestations courantes ». 'prestations' ajouté à
+            TABLES_AUTORISEES (donnees.ts).

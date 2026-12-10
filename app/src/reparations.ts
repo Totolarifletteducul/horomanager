@@ -43,15 +43,37 @@ export function lireEtat(json: string | null | undefined): EtatReception {
 
 // ---------------------------------------------------------------------
 // Contrôle qualité (obligatoire avant « prête »)
+// Chaque point est « OK » (true) ou « non applicable » ('na', ex. étanchéité
+// d'une montre vintage), avec une raison facultative. Valide quand aucun
+// point ne reste à faire. Ancien format (true / false) toujours lu.
 // ---------------------------------------------------------------------
-export const POINTS_CONTROLE = ['marche', 'amplitude', 'etancheite', 'proprete', 'fonctions'] as const
+export const POINTS_CONTROLE = ['marche', 'amplitude', 'reserve_marche', 'etancheite', 'proprete', 'fonctions'] as const
 export type PointControle = (typeof POINTS_CONTROLE)[number]
-export type ControleQualite = Record<PointControle, boolean> & { valide: boolean; note?: string; le?: string }
+export type EtatPoint = true | 'na' | false
+export type ControleQualite = Record<PointControle, EtatPoint> & {
+  valide: boolean; note?: string; le?: string; raisons?: Partial<Record<PointControle, string>>
+}
 
-/** Le contrôle n'est valide que si tous les points sont cochés. */
-export function construireControle(points: Partial<Record<PointControle, boolean>>, note = ''): ControleQualite {
-  const complet = Object.fromEntries(POINTS_CONTROLE.map((p) => [p, points[p] === true])) as Record<PointControle, boolean>
-  return { ...complet, valide: POINTS_CONTROLE.every((p) => complet[p]), note, le: new Date().toISOString() }
+/** État lisible d'un point dans un contrôle enregistré : 'ok', 'na' ou null (pas fait). */
+export function etatPoint(controle: Record<string, unknown> | null | undefined, p: PointControle): 'ok' | 'na' | null {
+  const v = controle?.[p]
+  return v === true ? 'ok' : v === 'na' ? 'na' : null
+}
+
+/** Le contrôle n'est valide que si chaque point est OK ou non applicable. */
+export function construireControle(points: Partial<Record<PointControle, EtatPoint>>, note = '',
+  raisons: Partial<Record<PointControle, string>> = {}): ControleQualite {
+  const complet = Object.fromEntries(POINTS_CONTROLE.map((p) => [p, points[p] === true ? true : points[p] === 'na' ? 'na' : false])) as Record<PointControle, EtatPoint>
+  const raisonsNa = Object.fromEntries(POINTS_CONTROLE
+    .filter((p) => complet[p] === 'na' && raisons[p]?.trim())
+    .map((p) => [p, raisons[p]!.trim()])) as Partial<Record<PointControle, string>>
+  return {
+    ...complet,
+    valide: POINTS_CONTROLE.every((p) => complet[p] !== false),
+    note,
+    ...(Object.keys(raisonsNa).length ? { raisons: raisonsNa } : {}),
+    le: new Date().toISOString(),
+  }
 }
 
 export function controleValide(json: string | null | undefined): boolean {

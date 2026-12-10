@@ -13,6 +13,7 @@ import { formaterMontant, lireMontant } from '../format'
 import { t } from '../i18n'
 import { db } from '../powersync/db'
 import { enregistrerPaiement, MODES_PAIEMENT, type ModePaiement } from '../actionsFacturation'
+import { infosClientDefaut } from '../mesures'
 import { ETAT_VIDE, proposerDatePromise, type EtatReception } from '../reparations'
 import { session } from '../session'
 
@@ -64,6 +65,8 @@ watch(prestationId, (id) => {
   if (!demande.value.trim()) demande.value = p.libelle
 })
 
+// Infos données au client : cochées d'office selon le réglage de l'atelier (Paramètres).
+const { data: reglageAtelier } = useQuery<{ infos_client_defaut: string | null }>('SELECT infos_client_defaut FROM ateliers LIMIT 1')
 const { data: horlogers } = useQuery<{ id: string; nom_affiche: string }>(
   "SELECT id, nom_affiche FROM membres WHERE actif = 1 AND role IN ('horloger', 'proprietaire') ORDER BY nom_affiche")
 
@@ -83,14 +86,16 @@ async function enregistrer() {
   try {
     const { id, jeton } = await db.get<{ id: string; jeton: string }>('SELECT uuid() AS id, uuid() AS jeton')
     const maintenant = new Date().toISOString()
+    const infos = infosClientDefaut(reglageAtelier.value?.[0]?.infos_client_defaut)
     await db.execute(
       `INSERT INTO reparations (id, atelier_id, montre_id, client_id, statut, priorite, horloger_id, date_reception,
          date_promise, demande_client, etat_reception, prix_estime_centimes, reparation_origine_id, sous_garantie,
-         public_token, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'recue', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         public_token, client_voit_mesures, client_voit_etancheite, client_voit_reserve, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'recue', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, session.value?.atelier.id ?? null, montreId.value, clientId.value, urgente.value ? 'urgente' : 'normale',
        horlogerId.value, maintenant, datePromise.value || null, demande.value.trim() || null, JSON.stringify(etat),
-       lireMontant(prix.value), origine.value?.id ?? null, origine.value ? 1 : 0, jeton, maintenant, maintenant],
+       lireMontant(prix.value), origine.value?.id ?? null, origine.value ? 1 : 0, jeton,
+       infos.mesures ? 1 : 0, infos.etancheite ? 1 : 0, infos.reserve ? 1 : 0, maintenant, maintenant],
     )
     const montantAcompte = acompte.value.trim() ? lireMontant(acompte.value) : null
     if (montantAcompte) await enregistrerPaiement({ factureId: null, reparationId: id, mode: modeAcompte.value, montantCentimes: montantAcompte, note: t('paiements.acompte') })

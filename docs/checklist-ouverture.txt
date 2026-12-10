@@ -79,7 +79,8 @@ TESTS DE SÉCURITÉ REFAITS EN PRODUCTION
     Attendu : 12 lignes « OK … », aucune « ÉCHEC ».
     (Ils tournent sur une copie jetable de la structure de production, avec les
     ateliers de démonstration : la vraie base n'est pas touchée.)
-[ ] Test S5 de l'étape A4 (cloisonnement entre ateliers) :
+[ ] Test S5 de l'étape A4 (cloisonnement entre ateliers) — à faire avant d'accueillir
+    un 2e atelier (étape D2) ; avec un seul atelier, les 12 tests ci-dessus suffisent :
     créer un 2e atelier de test     bash production/creer-atelier.sh
     (ex. « Atelier Test Annecy », un autre email), s'y connecter dans une
     fenêtre de navigation privée : AUCUNE donnée de ton atelier ne doit apparaître

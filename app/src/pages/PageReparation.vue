@@ -2,7 +2,7 @@
 // Dossier de réparation : onglets résumé, diagnostic, devis, travaux et temps,
 // pièces, mesures, photos, historique.
 import { useQuery } from '@powersync/vue'
-import { ArrowLeft, Printer, RefreshCw, ShieldCheck } from '@lucide/vue'
+import { ArrowLeft, Printer, RefreshCw, RotateCcw, ShieldCheck } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BadgesAlertes from '../components/reparations/BadgesAlertes.vue'
@@ -10,6 +10,7 @@ import OngletFacturation from '../components/facturation/OngletFacturation.vue'
 import OngletMesures from '../components/mesures/OngletMesures.vue'
 import OngletPhotos from '../components/photos/OngletPhotos.vue'
 import Chronometre from '../components/reparations/Chronometre.vue'
+import ModaleRetablir from '../components/reparations/ModaleRetablir.vue'
 import ModaleStatut from '../components/reparations/ModaleStatut.vue'
 import PiecesReparation from '../components/reparations/PiecesReparation.vue'
 import BadgeStatut from '../components/ui/BadgeStatut.vue'
@@ -20,7 +21,7 @@ import { modifier } from '../donnees'
 import { db } from '../powersync/db'
 import { formaterDate, formaterMontant, lireMontant } from '../format'
 import { t } from '../i18n'
-import { alertes, controleValide, lireEtat, POINTS_CONTROLE, STATUTS_TERMINES, type EtatReception } from '../reparations'
+import { alertes, controleValide, etatPoint, lireEtat, POINTS_CONTROLE, STATUTS_TERMINES, type EtatReception } from '../reparations'
 import { SQL_REPARATIONS, type LigneReparation } from '../requetes'
 import { role } from '../session'
 import { libelleStatut, type Statut } from '../statuts'
@@ -61,6 +62,13 @@ const ONGLETS = ['resume', 'diagnostic', 'devis', 'travaux', 'pieces', 'mesures'
 type Onglet = (typeof ONGLETS)[number]
 const onglet = ref<Onglet>('resume')
 const modaleStatut = ref(false)
+// Rétablir une réparation annulée : propriétaire seulement ; statut d'avant l'annulation
+const modaleRetablir = ref(false)
+const statutAvantAnnulation = computed(() => {
+  // historique trié du plus récent au plus ancien : la dernière annulation est la première trouvée
+  const h = (historique.value ?? []).find((x) => x.nouveau_statut === 'annulee')
+  return h?.ancien_statut ?? null
+})
 
 // ----- Édition (diagnostic, date promise, prix, horloger) ------------------
 const peutModifier = computed(() => role.value !== 'comptoir' && !terminee.value)
@@ -124,6 +132,9 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
         <Bouton v-if="role !== 'comptoir' || r.statut === 'prete'" :desactive="r.statut === 'annulee'" @click="modaleStatut = true">
           <RefreshCw :size="18" aria-hidden="true" />{{ t('reparations.changerStatut') }}
         </Bouton>
+        <Bouton v-if="r.statut === 'annulee' && role === 'proprietaire'" variante="secondaire" @click="modaleRetablir = true">
+          <RotateCcw :size="18" aria-hidden="true" />{{ t('reparations.retablir.bouton') }}
+        </Bouton>
       </div>
     </div>
 
@@ -184,7 +195,9 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
         <p v-if="!controle">{{ t('controle.pasEncore') }}</p>
         <template v-else>
           <p :class="controleValide(r.controle_qualite) ? 'ok' : 'erreur'">{{ controleValide(r.controle_qualite) ? t('controle.valide') : t('controle.incomplet') }}</p>
-          <ul class="etat"><li v-for="p in POINTS_CONTROLE" :key="p" :class="{ oui: controle[p] }">{{ controle[p] ? '✔' : '✘' }} {{ t(`controle.${p}`) }}</li></ul>
+          <ul class="etat"><li v-for="p in POINTS_CONTROLE.filter((x) => x in controle)" :key="p" :class="{ oui: etatPoint(controle, p) !== null }">
+            {{ etatPoint(controle, p) === 'ok' ? '✔' : etatPoint(controle, p) === 'na' ? '—' : '✘' }} {{ t(`controle.${p}`) }}<template v-if="etatPoint(controle, p) === 'na'"> : {{ t('controle.na').toLowerCase() }}<template v-if="controle.raisons?.[p]"> ({{ controle.raisons[p] }})</template></template>
+          </li></ul>
           <p v-if="controle.note" class="texte">{{ controle.note }}</p>
         </template>
       </div>
@@ -237,6 +250,7 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
     </section>
 
     <ModaleStatut v-model:ouverte="modaleStatut" :reparation-id="r.id" :statut-actuel="r.statut" :controle="r.controle_qualite" />
+    <ModaleRetablir v-model:ouverte="modaleRetablir" :reparation-id="r.id" :statut-avant-annulation="statutAvantAnnulation" />
   </template>
 </template>
 

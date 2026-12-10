@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  construireGrille, grilleVide, importerCsv, lireValeur, PROFILS_DEFAUT, profilsAtelier, synthese, valeurValide, verdictCase, verdicts,
+  construireGrille, ecart24h, grilleVide, importerCsv, infosClientDefaut, lireHeures, lireValeur, PROFILS_DEFAUT, profilsAtelier,
+  synthese, toleranceHeure, valeurValide, verdictCase, verdictReserve, verdicts,
 } from '../mesures'
 
 function grille(valeurs: Record<string, [number | null, number | null, number | null]>) {
@@ -76,5 +77,64 @@ describe('import CSV', () => {
   it('fichier non reconnu', () => {
     expect(importerCsv('a;b\n1;2').erreur).toBe('entetes')
     expect(importerCsv('').erreur).toBe('vide')
+  })
+})
+
+describe('contrôle 0 h / 24 h', () => {
+  const std = PROFILS_DEFAUT.standard
+  it('assouplit les amplitudes minimales à 24 h, garde le reste', () => {
+    const t24 = toleranceHeure(std, 24)
+    expect(t24.amplitude_min_plat).toBe(std.amplitude24_min_plat)
+    expect(t24.amplitude_min_pendu).toBe(std.amplitude24_min_pendu)
+    expect(t24.moyenne_max).toBe(std.moyenne_max)
+    expect(toleranceHeure(std, 0)).toEqual(std)
+  })
+  it('calcule la variation de marche et la baisse d\'amplitude entre 0 h et 24 h', () => {
+    const g0 = grille({ CH: [4, 300, null], CB: [6, 296, null], PH: [2, 270, null], PB: [0, 266, null] })
+    const g24 = grille({ CH: [9, 260, null], CB: [11, 250, null], PH: [7, 230, null], PB: [5, 222, null] })
+    const e = ecart24h(g0, g24, std)
+    expect(e.variationMarche).toBe(5)
+    expect(e.baisseAmplitudePlat).toBeGreaterThan(0)
+    expect(e.baisseAmplitudePendu).toBeGreaterThan(0)
+    expect(e.verdict).toBe(std.variation_24h_max >= 5 ? 'ok' : 'hors')
+    expect(ecart24h(g0, grille({ CH: [30, 250, null] }), std).verdict).toBe('hors')
+  })
+  it('ne juge pas sans mesure à 24 h', () => {
+    expect(ecart24h(grille({ CH: [4, 300, null] }), grilleVide(), std)).toMatchObject({ variationMarche: null, verdict: null })
+  })
+  it('garde les nouvelles valeurs par défaut pour un atelier qui avait déjà réglé ses tolérances', () => {
+    const p = profilsAtelier('{"standard":{"moyenne_max":8}}')
+    expect(p.standard.moyenne_max).toBe(8)
+    expect(p.standard.variation_24h_max).toBe(PROFILS_DEFAUT.standard.variation_24h_max)
+    expect(p.standard.reserve_min_pct).toBe(90)
+  })
+})
+
+describe('réserve de marche', () => {
+  it('compare la mesurée à l\'annoncée avec le seuil de 90 %', () => {
+    expect(verdictReserve(40, 42, 90)).toEqual({ pourcentage: 95, verdict: 'ok' })
+    expect(verdictReserve(36, 42, 90)).toEqual({ pourcentage: 86, verdict: 'hors' })
+  })
+  it('ne juge pas sans annoncée ou sans mesure', () => {
+    expect(verdictReserve(40, null, 90)).toEqual({ pourcentage: null, verdict: null })
+    expect(verdictReserve(null, 42, 90)).toEqual({ pourcentage: null, verdict: null })
+  })
+  it('lit une durée en heures', () => {
+    expect(lireHeures('42')).toBe(42)
+    expect(lireHeures(' 41,5 ')).toBe(41.5)
+    expect(lireHeures('')).toBeNull()
+    expect(Number.isNaN(lireHeures('abc'))).toBe(true)
+    expect(Number.isNaN(lireHeures('-3'))).toBe(true)
+    expect(Number.isNaN(lireHeures('5000'))).toBe(true)
+  })
+})
+
+describe('infos données au client', () => {
+  it('ne montre rien par défaut', () => {
+    expect(infosClientDefaut(null)).toEqual({ mesures: false, etancheite: false, reserve: false })
+    expect(infosClientDefaut('pas du json')).toEqual({ mesures: false, etancheite: false, reserve: false })
+  })
+  it('suit le réglage de l\'atelier', () => {
+    expect(infosClientDefaut('{"mesures":true,"reserve":true}')).toEqual({ mesures: true, etancheite: false, reserve: true })
   })
 })

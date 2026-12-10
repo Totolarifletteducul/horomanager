@@ -18,7 +18,7 @@ final class MesuresTest extends TestApi
         $token = Http::nouvelUuid();
         $mesure = Http::nouvelUuid();
         $batch = [
-            ['op' => 'PUT', 'table' => 'reparations', 'id' => $rep, 'data' => ['client_id' => $m['client_id'], 'montre_id' => $m['id'], 'statut' => 'en_reparation', 'public_token' => $token, 'profil_tolerance' => 'chronometre']],
+            ['op' => 'PUT', 'table' => 'reparations', 'id' => $rep, 'data' => ['client_id' => $m['client_id'], 'montre_id' => $m['id'], 'statut' => 'en_reparation', 'public_token' => $token, 'profil_tolerance' => 'chronometre', 'client_voit_mesures' => true]],
             ['op' => 'PUT', 'table' => 'mesures_reglage', 'id' => Http::nouvelUuid(), 'data' => ['reparation_id' => $rep, 'moment' => 'avant', 'position' => 'CH', 'marche_s_j' => 25.5, 'amplitude_deg' => 210]],
             ['op' => 'PUT', 'table' => 'mesures_reglage', 'id' => $mesure, 'data' => ['reparation_id' => $rep, 'moment' => 'apres', 'position' => 'CH', 'marche_s_j' => 4, 'amplitude_deg' => 290, 'defaut_repere_ms' => 0.2]],
             ['op' => 'PATCH', 'table' => 'mesures_reglage', 'id' => $mesure, 'data' => ['marche_s_j' => 3]],

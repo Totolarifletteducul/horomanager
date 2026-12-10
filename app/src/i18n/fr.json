@@ -12,7 +12,8 @@
     "provisoire": "provisoire",
     "aVenir": "Ce module arrive à l'étape {etape}.",
     "selection": "Élément sélectionné : {id}",
-    "retour": "Retour"
+    "retour": "Retour",
+    "modifier": "Modifier"
   },
   "menu": {
     "tableauDeBord": "Tableau de bord",
@@ -276,6 +277,17 @@
       "mesures": "Mesures",
       "photos": "Photos",
       "historique": "Historique"
+    },
+    "retablir": {
+      "titre": "Rétablir la réparation annulée",
+      "statut": "Revenir au statut",
+      "raison": "Raison",
+      "raisonAide": "Ex. annulation faite par erreur",
+      "raisonRequise": "Indiquez la raison du rétablissement.",
+      "prefixe": "Rétablie :",
+      "fait": "Réparation rétablie au statut « {statut} ».",
+      "bouton": "Rétablir",
+      "pieces": "Les pièces libérées à l'annulation ne sont pas re-réservées : réservez-les à nouveau si besoin."
     }
   },
   "reception": {
@@ -324,7 +336,7 @@
     "titre": "Contrôle qualité",
     "note": "Remarque",
     "complet": "Contrôle complet",
-    "incomplet": "Tous les points doivent être cochés.",
+    "incomplet": "Chaque point doit être OK ou non applicable.",
     "valide": "Contrôle validé",
     "pasEncore": "Pas encore fait.",
     "marche": "Marche",
@@ -332,11 +344,17 @@
     "amplitude": "Amplitude",
     "amplitude_aide": "Amplitude correcte à plat et en position",
     "etancheite": "Étanchéité",
-    "etancheite_aide": "Test passé si la montre est étanche",
+    "etancheite_aide": "Test passé (ou non applicable, ex. vintage)",
     "proprete": "Propreté",
     "proprete_aide": "Cadran, aiguilles, verre et boîte propres",
     "fonctions": "Fonctions",
-    "fonctions_aide": "Mise à l'heure, date, remontage, complications"
+    "fonctions_aide": "Mise à l'heure, date, remontage, complications",
+    "ok": "OK",
+    "na": "Non applicable",
+    "raison": "Raison",
+    "raisonAide": "Raison (facultatif), ex. montre vintage non étanche",
+    "reserve_marche": "Réserve de marche",
+    "reserve_marche_aide": "Réserve mesurée conforme à l'annoncée"
   },
   "temps": {
     "demarrer": "Démarrer le chrono",
@@ -388,7 +406,11 @@
     "garantieTitre": "Garantie",
     "garantieJusquAu": "Garantie jusqu'au {date}.",
     "garantieMois": "Garantie {n} mois à partir de la restitution.",
-    "recuEnBonEtat": "Montre récupérée en bon état — signature :"
+    "recuEnBonEtat": "Montre récupérée en bon état — signature :",
+    "apres24h": "Contrôle 24 h après",
+    "reserveAvecAnnoncee": "{h} h mesurées pour {annoncee} h annoncées ({pct} %)",
+    "reserveSeule": "{h} h mesurées",
+    "variation24h": "variation de marche 0 h → 24 h : {v} s/j"
   },
   "documents": {
     "devis": "Devis",
@@ -570,14 +592,52 @@
       "amplitude_min_plat": "Amplitude min à plat (°)",
       "amplitude_min_pendu": "Amplitude min pendue (°)",
       "chute_max": "Chute max plat → pendu (°)",
-      "repere_max": "Défaut de repère max (ms)"
+      "repere_max": "Défaut de repère max (ms)",
+      "amplitude24_min_plat": "Amplitude min à plat après 24 h (°)",
+      "amplitude24_min_pendu": "Amplitude min pendue après 24 h (°)",
+      "variation_24h_max": "Variation de marche max 0 h → 24 h (s/j)",
+      "reserve_min_pct": "Réserve min (% de l'annoncée)"
     },
     "emails": "Emails aux clients",
     "emailsStatut": "Avis automatiques « devis prêt » et « montre prête »",
     "relancesActives": "Relances « montre prête non retirée » (clients qui ont donné leur accord)",
     "relancesJours": "Relancer après (jours, séparés par des virgules)",
     "emailsAide": "Les emails partent toutes les 5 minutes, dans la langue du client, avec le lien de suivi. Une relance n'est jamais envoyée deux fois.",
-    "relancesInvalides": "Indiquez de 1 à 6 nombres de jours, ex. 7, 30, 90."
+    "relancesInvalides": "Indiquez de 1 à 6 nombres de jours, ex. 7, 30, 90.",
+    "infosClient": {
+      "titre": "Infos données au client",
+      "aide": "Cases cochées d'office à chaque nouvelle réception. Vous pouvez toujours les changer réparation par réparation (onglet Mesures)."
+    },
+    "prestations": {
+      "titre": "Prestations",
+      "aide": "Votre catalogue : proposé dans les devis et à la réception. Une prestation désactivée reste sur les anciens devis.",
+      "vide": "Aucune prestation pour le moment.",
+      "libelle": "Libellé",
+      "description": "Description (facultatif)",
+      "prix": "Prix HT ({devise})",
+      "temps": "Temps",
+      "tempsMinutes": "Temps estimé (minutes)",
+      "garantie": "Garantie",
+      "garantieMois": "Garantie (mois)",
+      "mois": "{n} mois",
+      "inactive": "désactivée",
+      "desactiver": "Désactiver",
+      "reactiver": "Réactiver",
+      "desactivee": "Prestation désactivée.",
+      "reactivee": "Prestation réactivée.",
+      "ajouter": "Nouvelle prestation",
+      "nouvelle": "Nouvelle prestation",
+      "modifier": "Modifier la prestation",
+      "ajoutee": "Prestation ajoutée.",
+      "courantes": "Ajouter les prestations courantes ({n})",
+      "courantesAjoutees": "{n} prestation(s) ajoutée(s) : ajustez les prix.",
+      "invalide": {
+        "libelle": "Indiquez un libellé (200 caractères max).",
+        "prix": "Prix invalide, ex. 450 ou 450.50.",
+        "temps": "Temps : un nombre entier de minutes.",
+        "garantie": "Garantie : un nombre de mois entre 0 et 120."
+      }
+    }
   },
   "stock": {
     "calibres": "Calibres compatibles",
@@ -736,6 +796,32 @@
       "ajoute": "Test enregistré.",
       "aucun": "Aucun test.",
       "pressionInvalide": "Pression invalide."
+    },
+    "heure": "Contrôle",
+    "heures": {
+      "h0": "0 h (remontée à fond)",
+      "h24": "24 h après"
+    },
+    "ecart24": {
+      "titre": "Écart 0 h → 24 h",
+      "marche": "variation de marche {v} s/j (max {max})",
+      "amplitude": "baisse d'amplitude : à plat {plat}°, pendue {pendu}°"
+    },
+    "reserve": {
+      "titre": "Réserve de marche",
+      "annoncee": "Réserve annoncée par la marque (h)",
+      "avant": "Mesurée avant (h)",
+      "apres": "Mesurée après (h)",
+      "pourcentage": "{p} % de l'annoncée (min {min} %)",
+      "aide": "L'annoncée est enregistrée sur la montre et resservira à la prochaine réparation.",
+      "invalide": "Durée invalide : un nombre d'heures, ex. 42 ou 41,5."
+    },
+    "infosClient": {
+      "titre": "Infos données au client",
+      "mesures": "Mesures de réglage",
+      "etancheite": "Test d'étanchéité",
+      "reserve": "Réserve de marche",
+      "aide": "Cochées : visibles sur le suivi en ligne et le bon de restitution. Rien n'est montré sans votre accord."
     }
   },
   "photos": {
@@ -790,6 +876,8 @@
     "confirmerNouveauLien": "Remplacer le lien",
     "lienRegenere": "Nouveau lien créé : réimprimez le bon si besoin.",
     "relances": "Relances de retrait",
-    "relancesDetail": "{n} (dernière le {date})"
+    "relancesDetail": "{n} (dernière le {date})",
+    "reserve": "Réserve de marche : {h} h",
+    "reserveAvecAnnoncee": "Réserve de marche : {h} h ({pct} % des {annoncee} h annoncées)"
   }
 }

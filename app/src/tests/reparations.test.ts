@@ -1,13 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ajouterJoursOuvres, alertes, blocageStatut, construireControle, delaiJours, formaterDuree,
-  jetonDepuisScan, lireEtat, minutesEntre, proposerDatePromise,
+  ajouterJoursOuvres, alertes, blocageStatut, construireControle, delaiJours, etatPoint, formaterDuree,
+  jetonDepuisScan, lireEtat, minutesEntre, POINTS_CONTROLE, proposerDatePromise,
 } from '../reparations'
 
 describe('contrôle qualité', () => {
-  it('valide seulement si les 5 points sont cochés', () => {
-    expect(construireControle({ marche: true, amplitude: true, etancheite: true, proprete: true }).valide).toBe(false)
-    expect(construireControle({ marche: true, amplitude: true, etancheite: true, proprete: true, fonctions: true }).valide).toBe(true)
+  const tousOk = { marche: true, amplitude: true, reserve_marche: true, etancheite: true, proprete: true, fonctions: true } as const
+  it('a 6 points, dont la réserve de marche', () => {
+    expect(POINTS_CONTROLE).toEqual(['marche', 'amplitude', 'reserve_marche', 'etancheite', 'proprete', 'fonctions'])
+  })
+  it('valide seulement si chaque point est OK ou non applicable', () => {
+    expect(construireControle({ marche: true, amplitude: true, etancheite: true, proprete: true, fonctions: true }).valide).toBe(false)
+    expect(construireControle(tousOk).valide).toBe(true)
+    expect(construireControle({ ...tousOk, etancheite: 'na', reserve_marche: 'na' }).valide).toBe(true)
+    expect(construireControle({ ...tousOk, fonctions: false }).valide).toBe(false)
+  })
+  it('garde la raison des points non applicables, et seulement d\'eux', () => {
+    const c = construireControle({ ...tousOk, etancheite: 'na' }, '', { etancheite: '  vintage non étanche ', marche: 'ignorée' })
+    expect(c.etancheite).toBe('na')
+    expect(c.raisons).toEqual({ etancheite: 'vintage non étanche' })
+    expect(construireControle(tousOk, '', { marche: 'x' }).raisons).toBeUndefined()
+  })
+  it('lit l\'état d\'un point, y compris dans un ancien contrôle à 5 points', () => {
+    const c = construireControle({ ...tousOk, etancheite: 'na' })
+    expect(etatPoint(c, 'marche')).toBe('ok')
+    expect(etatPoint(c, 'etancheite')).toBe('na')
+    expect(etatPoint({ marche: true, valide: true }, 'reserve_marche')).toBeNull()
   })
   it('bloque « prête » et « rendue » sans contrôle valide', () => {
     expect(blocageStatut('prete', null)).toBe('controle_requis')

@@ -11,7 +11,7 @@ import Bouton from '../components/ui/Bouton.vue'
 import { urlPortail } from '../config'
 import { formaterDate, formaterMontant } from '../format'
 import { t } from '../i18n'
-import { construireGrille, POSITIONS, profilsAtelier, synthese, verdicts } from '../mesures'
+import { construireGrille, ecart24h, POSITIONS, profilsAtelier, synthese, toleranceHeure, verdictReserve, verdicts } from '../mesures'
 import { lireEtat, type EtatReception } from '../reparations'
 
 const props = defineProps<{ id: string }>()
@@ -25,7 +25,8 @@ const { data } = useQuery<Record<string, string | number | null>>(
           c.prenom, c.nom, c.telephone, c.email,
           a.nom AS atelier, a.adresse, a.code_postal, a.ville, a.telephone AS atelier_tel, a.email AS atelier_email,
           a.horaires, a.mentions_legales, a.devise, a.profils_tolerance,
-          r.diagnostic, r.fin_garantie, r.garantie_mois, r.date_rendue, r.profil_tolerance
+          r.diagnostic, r.fin_garantie, r.garantie_mois, r.date_rendue, r.profil_tolerance,
+          r.client_voit_mesures, r.client_voit_etancheite, r.client_voit_reserve, r.reserve_apres_h, m.reserve_marche_h
      FROM reparations r
      LEFT JOIN montres m ON m.id = r.montre_id
      LEFT JOIN clients c ON c.id = r.client_id
@@ -38,15 +39,29 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
 function imprimer() { window.print() }
 const { data: photosReception } = useQuery<{ id: string; cle_s3: string }>(
   "SELECT id, cle_s3 FROM photos WHERE reparation_id = ? AND type = 'reception' ORDER BY created_at LIMIT 4", computed(() => [props.id]))
-const { data: mesures } = useQuery<{ position: string; marche_s_j: number | null; amplitude_deg: number | null; defaut_repere_ms: number | null; mesure_le: string }>(
-  "SELECT position, marche_s_j, amplitude_deg, defaut_repere_ms, mesure_le FROM mesures_reglage WHERE reparation_id = ? AND moment = 'apres'", computed(() => [props.id]))
+// Bon de restitution : mesures, étanchéité et réserve seulement si l'atelier a
+// choisi de les donner au client pour cette réparation (onglet Mesures).
+type LigneMesure = { position: string; marche_s_j: number | null; amplitude_deg: number | null; defaut_repere_ms: number | null; mesure_le: string; heure: number | null }
+const { data: mesures } = useQuery<LigneMesure>(
+  "SELECT position, marche_s_j, amplitude_deg, defaut_repere_ms, mesure_le, heure FROM mesures_reglage WHERE reparation_id = ? AND moment = 'apres'", computed(() => [props.id]))
+const voit = computed(() => ({ mesures: !!r.value?.client_voit_mesures, etancheite: !!r.value?.client_voit_etancheite, reserve: !!r.value?.client_voit_reserve }))
 const { data: tests } = useQuery<{ pression_bar: number; resultat: string; teste_le: string }>(
   'SELECT pression_bar, resultat, teste_le FROM tests_etancheite WHERE reparation_id = ? ORDER BY teste_le DESC LIMIT 1', computed(() => [props.id]))
-const grilleApres = computed(() => construireGrille(mesures.value))
+const grilleApres = computed(() => construireGrille(mesures.value.filter((m) => !m.heure)))
+const grilleApres24 = computed(() => construireGrille(mesures.value.filter((m) => m.heure === 24)))
 const syntheseApres = computed(() => synthese(grilleApres.value))
-const verdictApres = computed(() => {
+const syntheseApres24 = computed(() => synthese(grilleApres24.value))
+const tolerance = computed(() => {
   const p = profilsAtelier(r.value?.profils_tolerance as string | null)
-  return verdicts(syntheseApres.value, p[String(r.value?.profil_tolerance ?? 'standard')] ?? p.standard)
+  return p[String(r.value?.profil_tolerance ?? 'standard')] ?? p.standard
+})
+const verdictApres = computed(() => verdicts(syntheseApres.value, tolerance.value))
+const verdictApres24 = computed(() => verdicts(syntheseApres24.value, toleranceHeure(tolerance.value, 24)))
+const ecartApres = computed(() => ecart24h(grilleApres.value, grilleApres24.value, tolerance.value))
+const reserve = computed(() => {
+  const mesuree = r.value?.reserve_apres_h === null || r.value?.reserve_apres_h === undefined ? null : Number(r.value.reserve_apres_h)
+  const annoncee = r.value?.reserve_marche_h === null || r.value?.reserve_marche_h === undefined ? null : Number(r.value.reserve_marche_h)
+  return { mesuree, annoncee, ...verdictReserve(mesuree, annoncee, tolerance.value.reserve_min_pct) }
 })
 const signe = (x: number | null) => (x === null ? '—' : x > 0 ? `+${x}` : String(x))
 const remarques = computed(() => CASES.filter((c) => etat.value[c]).map((c) => t(`etat.${c}`)))
@@ -126,7 +141,7 @@ const remarques = computed(() => CASES.filter((c) => etat.value[c]).map((c) => t
       <div><h3>{{ t('montres.montre') }}</h3><div>{{ r.marque }} {{ r.modele }}</div><div v-if="r.numero_serie">{{ t('montres.numeroSerie') }} {{ r.numero_serie }}</div></div>
     </section>
     <section v-if="r.diagnostic"><h3>{{ t('impression.travaux') }}</h3><p>{{ r.diagnostic }}</p></section>
-    <section v-if="syntheseApres.nbPositions">
+    <section v-if="voit.mesures && syntheseApres.nbPositions">
       <h3>{{ t('impression.mesuresApres') }}</h3>
       <table class="mesures">
         <thead><tr><th></th><th v-for="p in POSITIONS" :key="p">{{ p }}</th></tr></thead>
@@ -139,8 +154,15 @@ const remarques = computed(() => CASES.filter((c) => etat.value[c]).map((c) => t
       <p>{{ t('mesures.marcheMoyenne') }} : <strong>{{ signe(syntheseApres.marcheMoyenne) }} s/j</strong>
         {{ verdictApres.marcheMoyenne === 'ok' ? '✔' : '' }} · {{ t('mesures.ecartMax') }} : {{ syntheseApres.ecartMax ?? '—' }} s/j
         · {{ t('mesures.amplitudePendu') }} : {{ syntheseApres.amplitudePendu ?? '—' }}°</p>
+      <p v-if="syntheseApres24.nbPositions">{{ t('impression.apres24h') }} : {{ t('mesures.marcheMoyenne') }} <strong>{{ signe(syntheseApres24.marcheMoyenne) }} s/j</strong>
+        {{ verdictApres24.marcheMoyenne === 'ok' ? '✔' : '' }} · {{ t('mesures.amplitudePendu') }} : {{ syntheseApres24.amplitudePendu ?? '—' }}°
+        <template v-if="ecartApres.variationMarche !== null"> · {{ t('impression.variation24h', { v: ecartApres.variationMarche }) }}</template></p>
     </section>
-    <section v-if="tests[0]"><h3>{{ t('mesures.etancheite.titre') }}</h3>
+    <section v-if="voit.reserve && reserve.mesuree !== null"><h3>{{ t('mesures.reserve.titre') }}</h3>
+      <p>{{ reserve.annoncee ? t('impression.reserveAvecAnnoncee', { h: reserve.mesuree, annoncee: reserve.annoncee, pct: reserve.pourcentage ?? '—' }) : t('impression.reserveSeule', { h: reserve.mesuree }) }}
+        {{ reserve.verdict === 'ok' ? '✔' : '' }}</p>
+    </section>
+    <section v-if="voit.etancheite && tests[0]"><h3>{{ t('mesures.etancheite.titre') }}</h3>
       <p>{{ t('impression.etancheiteResultat', { bar: tests[0].pression_bar, resultat: t(`mesures.etancheite.${tests[0].resultat}`), date: formaterDate(tests[0].teste_le) }) }}</p>
     </section>
     <section><h3>{{ t('impression.garantieTitre') }}</h3>

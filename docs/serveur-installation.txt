@@ -55,20 +55,21 @@ A2. Créer la clé de chiffrement des sauvegardes                            [PC
    Ne l'envoie jamais par email, ni dans le chat.
 
 
-A3. Créer la clé d'accès au stockage (Object Storage)                      [Manager]
+A3. Créer les espaces de stockage et la clé d'accès (Object Storage)     [Manager]
 
-   Dans le Manager Infomaniak : Public Cloud > projet « horomanager » >
-   Object Storage. Cherche « Clés d'accès » (ou « Access keys », « Identifiants S3 »)
-   et crée une clé.
-     - Note la clé d'accès et la clé secrète dans ton gestionnaire de mots de passe
-       (la clé secrète n'est souvent affichée qu'une seule fois).
-     - Vérifie l'adresse du stockage indiquée (« endpoint ») : on a prévu
-       https://s3.gva2.infomaniak.cloud et la région gva2. Si l'interface en
-       indique une autre, note-la (tu l'écriras dans .env à l'étape B11).
-     - Ne crée PAS les espaces de stockage (buckets) : l'app crée
-       « horomanager-photos » à son premier démarrage et la première sauvegarde
-       crée « horomanager-sauvegardes ».
-   Si tu ne trouves pas où créer la clé : envoie-moi une capture de la page.
+   Dans le Manager Infomaniak : Public Cloud > projet « horomanager » > Object Storage.
+   1. Créer DEUX buckets, avec exactement ces noms :
+        horomanager-photos         et         horomanager-sauvegardes
+      Réglages pour les deux :
+        Réplication de données   ACTIVÉE   (copie dans un 2e centre suisse, coût négligeable)
+        Mode public              DÉSACTIVÉ (surtout pas : photos des clients)
+        Versioning               DÉSACTIVÉ
+        Object Lock              DÉSACTIVÉ
+   2. Créer une clé d'accès (« Clés d'accès » / « Access keys ») : noter la clé
+      d'accès ET la clé secrète dans le gestionnaire de mots de passe (la clé
+      secrète n'est affichée qu'une fois). Ne jamais les envoyer par chat ou email.
+   3. Vérifier l'adresse du stockage (« endpoint ») : https://s3.gva2.infomaniak.cloud
+      (déjà prévue dans les réglages, région gva2).
 
 
 A4. Vérifier que les 4 adresses pointent vers le serveur                   [PC]
@@ -86,6 +87,14 @@ A4. Vérifier que les 4 adresses pointent vers le serveur                   [PC]
 
 PARTIE B — SUR LE SERVEUR
 =========================
+
+B0. Vérifier la formule du VPS                                              [SERVEUR]
+
+   Après la première connexion (B1) : « nproc » doit répondre 2, « free -h » environ
+   3.8Gi (ligne Mem), « lsblk » 60G. La formule 1 vCPU / 2 Go / 20 Go est trop petite
+   (construction de l'app, base, PowerSync) : passer à 2 vCPU / 4 Go / 60 Go dans le
+   Manager (on ne peut que monter de formule). Le disque s'agrandit tout seul.
+
 
 B1. Première connexion                                                     [PC]
 
@@ -158,8 +167,17 @@ B5. Pare-feu : seulement SSH (22), HTTP (80) et HTTPS (443)                 [SER
     sudo ufw status
 
    Attendu : « Status: active » et les lignes OpenSSH, 80/tcp, 443/tcp, 443/udp.
-   Si le Manager Infomaniak propose aussi un pare-feu pour ce VPS : y ouvrir les
-   mêmes ports (22, 80, 443), rien d'autre.
+
+   OBLIGATOIRE AUSSI : le pare-feu d'Infomaniak, devant le serveur, bloque les
+   ports 80 et 443 par défaut (sans lui, pas de certificat HTTPS : « Timeout during
+   connect (likely firewall problem) »). Dans le Manager : VPS > ton serveur >
+   Firewall > Ajouter une règle > Sélection manuelle, en entrée, toutes sources :
+     TCP 80      TCP 443      UDP 443
+   Garder la règle SSH (22). Vérifier depuis le PC [PC] :
+
+    Test-NetConnection 200.234.76.32 -Port 80
+
+   Attendu : « TcpTestSucceeded : True ».
 
 
 B6. SSH : connexion par clé uniquement, jamais en « root »                  [SERVEUR]
@@ -283,8 +301,11 @@ B11. Le fichier des réglages et mots de passe (.env)                        [SE
          S3_ACCESS_KEY            la clé d'accès de l'étape A3
          S3_SECRET_KEY            la clé secrète de l'étape A3
          SAUVEGARDE_CLE_PUBLIQUE  la clé publique age1… de l'étape A2
-         MAIL_ADRESSE             contact@horomanager.com (ou proprio@…)
-         SMTP_PASSWORD            le mot de passe de CETTE boîte mail
+         MAIL_ADRESSE             proprio@horomanager.com (la boîte du Service Mail)
+         SMTP_PASSWORD            mot de passe d'APPAREIL de cette boîte : Manager >
+                                  Service Mail > horomanager.com > l'adresse >
+                                  onglet Appareils > Ajouter un appareil
+                                  (nom « Serveur HoroManager », mot de passe généré)
      - si le mot de passe mail contient un des caractères  $  #  espace  ou  " :
        entoure-le de guillemets simples, ex.  SMTP_PASSWORD='mon$mot de passe'
      - si l'étape A3 a montré une autre adresse de stockage : corrige aussi

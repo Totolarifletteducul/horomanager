@@ -173,6 +173,16 @@ RESET ROLE;
 SELECT set_config('test.token', (SELECT public_token::text FROM reparations
   WHERE atelier_id = '11111111-1111-4111-8111-111111111111' AND statut = 'rendue' LIMIT 1), true) \g /dev/null
 SET LOCAL ROLE portail_role;
+-- Mesures, étanchéité, réserve : rien sans l'accord de l'atelier (étape E1)
+DO $$ DECLARE v jsonb; BEGIN
+  v := portail_suivi(current_setting('test.token')::uuid);
+  IF jsonb_array_length(v -> 'mesures_apres') <> 0 OR v -> 'etancheite' <> 'null'::jsonb THEN
+    RAISE EXCEPTION 'ÉCHEC 11 : le portail montre des mesures que l''atelier n''a pas choisi de donner : %', v;
+  END IF;
+END $$;
+RESET ROLE;
+UPDATE reparations SET client_voit_mesures = true WHERE public_token = current_setting('test.token')::uuid;
+SET LOCAL ROLE portail_role;
 DO $$ DECLARE v jsonb; BEGIN
   v := portail_suivi(current_setting('test.token')::uuid);
   IF v IS NULL OR v ->> 'numero' IS NULL OR jsonb_array_length(v -> 'mesures_apres') <> 6 THEN

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-// Grille de saisie d'un moment (avant ou après) : 6 positions × marche,
+// Grille de saisie d'un moment (avant ou après) et d'une heure (0 h ou 24 h) :
+// 6 positions × marche,
 // amplitude, défaut de repère. Tab passe à la case suivante (ligne par ligne) ;
 // chaque case s'enregistre en quittant la case.
 import { computed, ref, watch } from 'vue'
 import { enregistrerMesure } from '../../actionsMesures'
 import { notifier } from '../../composables/notifications'
 import { t } from '../../i18n'
-import { lireValeur, POSITIONS, synthese, valeurValide, verdictCase, verdicts, type Grille, type Moment, type Position, type Tolerance } from '../../mesures'
+import { lireValeur, POSITIONS, synthese, valeurValide, verdictCase, verdicts, type Grille, type Heure, type Moment, type Position, type Tolerance } from '../../mesures'
 
-const props = defineProps<{ reparationId: string; moment: Moment; grille: Grille; tolerance: Tolerance; lectureSeule?: boolean }>()
+// tolerance : déjà adaptée à l'heure (toleranceHeure) par l'onglet Mesures
+const props = defineProps<{ reparationId: string; moment: Moment; heure?: Heure; grille: Grille; tolerance: Tolerance; lectureSeule?: boolean }>()
 type Champ = 'marche' | 'amplitude' | 'repere'
 const CHAMPS: Champ[] = ['marche', 'amplitude', 'repere']
 
@@ -33,7 +35,7 @@ async function valider(p: Position, c: Champ) {
     return
   }
   if (v === props.grille[p][c]) return
-  await enregistrerMesure(props.reparationId, props.moment, p, { [c]: v })
+  await enregistrerMesure(props.reparationId, props.moment, p, { [c]: v }, undefined, props.heure ?? 0)
 }
 
 const s = computed(() => synthese(props.grille))
@@ -56,7 +58,7 @@ const signe = (x: number | null) => (x === null ? '—' : x > 0 ? `+${x}` : Stri
           <th scope="row" :title="t(`mesures.positions.${p}`)">{{ p }}</th>
           <td v-for="c in CHAMPS" :key="c">
             <input v-model="textes[`${p}-${c}`]" :class="classe(p, c)" :readonly="lectureSeule" inputmode="decimal"
-              :aria-label="`${p} ${t(`mesures.${c}`)} ${t(`mesures.moments.${moment}`)}`"
+              :aria-label="`${p} ${t(`mesures.${c}`)} ${t(`mesures.moments.${moment}`)} ${heure ?? 0} h`"
               @focus="enSaisie = `${p}-${c}`" @change="valider(p, c)" @blur="enSaisie = null" />
           </td>
         </tr>

@@ -33,7 +33,7 @@ async function valider() {
       notifier('erreur', t('controle.incomplet'))
       return
     }
-    await enregistrerControle(props.reparationId, { ...c.points }, c.note)
+    await enregistrerControle(props.reparationId, { ...c.points }, c.note, { ...c.raisons })
   }
   await changerStatut(props.reparationId, nouveau.value, commentaire.value)
   notifier('succes', t('reparations.statutChange', { statut: libelleStatut(nouveau.value) }))

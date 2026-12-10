@@ -12,6 +12,7 @@ const TABLES_AUTORISEES = new Set([
   'clients', 'montres', 'reparations', 'temps_passes', 'ateliers',
   'devis', 'factures', 'avoirs', 'paiements',
   'pieces', 'fournisseurs', 'pieces_fournisseurs', 'commandes_fournisseurs',
+  'prestations',
 ])
 
 function verifierTable(table: string): void {

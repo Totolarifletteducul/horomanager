@@ -15,8 +15,11 @@ type Suivi = {
   date_reception: string; date_promise: string | null; date_rendue: string | null
   historique: { statut: string; libelle: string; date: string }[]
   devis: { numero: string | null; statut: string; total_ttc_centimes: number | null; devise: string } | null
+  // Mesures, étanchéité et réserve : seulement ce que l'atelier a choisi de montrer
   mesures_apres: { position: string; marche_s_j: number | null; amplitude_deg: number | null }[]
+  mesures_apres_24h?: { position: string; marche_s_j: number | null; amplitude_deg: number | null }[]
   etancheite: { pression_bar: number; resultat: string } | null
+  reserve?: { mesuree_h: number; annoncee_h: number | null } | null
   atelier: { nom: string; adresse: string | null; code_postal: string | null; ville: string | null; telephone: string | null; email: string | null; horaires: string | null }
 }
 const suivi = ref<Suivi | null>(null)
@@ -53,6 +56,10 @@ const frise = computed(() => {
   }))
 })
 const mesure = (p: string) => suivi.value?.mesures_apres.find((m) => m.position === p) ?? null
+const mesure24 = (p: string) => suivi.value?.mesures_apres_24h?.find((m) => m.position === p) ?? null
+const a24h = computed(() => (suivi.value?.mesures_apres_24h?.length ?? 0) > 0)
+const reserve = computed(() => suivi.value?.reserve ?? null)
+const reservePct = computed(() => (reserve.value?.annoncee_h ? Math.round((Number(reserve.value.mesuree_h) / Number(reserve.value.annoncee_h)) * 100) : null))
 const signe = (x: number | null | undefined) => (x === null || x === undefined ? '—' : x > 0 ? `+${x}` : String(x))
 </script>
 
@@ -92,15 +99,22 @@ const signe = (x: number | null | undefined) => (x === null || x === undefined ?
         <p v-if="suivi.devis.statut === 'envoye'" class="aide">{{ t('portail.devisAccord') }}</p>
       </section>
 
-      <section v-if="suivi.mesures_apres.length || suivi.etancheite" class="carte">
+      <section v-if="suivi.mesures_apres.length || a24h || suivi.etancheite || reserve" class="carte">
         <h2>{{ t('portail.controles') }}</h2>
-        <table v-if="suivi.mesures_apres.length" class="mesures">
+        <table v-if="suivi.mesures_apres.length || a24h" class="mesures">
           <thead><tr><th></th><th v-for="p in POSITIONS" :key="p" :title="t(`mesures.positions.${p}`)">{{ p }}</th></tr></thead>
           <tbody>
-            <tr><th>{{ t('mesures.marche') }}</th><td v-for="p in POSITIONS" :key="p">{{ signe(mesure(p)?.marche_s_j) }}</td></tr>
-            <tr><th>{{ t('mesures.amplitude') }}</th><td v-for="p in POSITIONS" :key="p">{{ mesure(p)?.amplitude_deg ?? '—' }}</td></tr>
+            <template v-if="suivi.mesures_apres.length">
+              <tr><th>{{ t('mesures.marche') }}</th><td v-for="p in POSITIONS" :key="p">{{ signe(mesure(p)?.marche_s_j) }}</td></tr>
+              <tr><th>{{ t('mesures.amplitude') }}</th><td v-for="p in POSITIONS" :key="p">{{ mesure(p)?.amplitude_deg ?? '—' }}</td></tr>
+            </template>
+            <template v-if="a24h">
+              <tr><th>{{ t('mesures.marche') }} · {{ t('mesures.heures.h24') }}</th><td v-for="p in POSITIONS" :key="p">{{ signe(mesure24(p)?.marche_s_j) }}</td></tr>
+              <tr><th>{{ t('mesures.amplitude') }} · {{ t('mesures.heures.h24') }}</th><td v-for="p in POSITIONS" :key="p">{{ mesure24(p)?.amplitude_deg ?? '—' }}</td></tr>
+            </template>
           </tbody>
         </table>
+        <p v-if="reserve">{{ reservePct !== null ? t('portail.reserveAvecAnnoncee', { h: reserve.mesuree_h, annoncee: reserve.annoncee_h ?? '', pct: reservePct }) : t('portail.reserve', { h: reserve.mesuree_h }) }}</p>
         <p v-if="suivi.etancheite">{{ t('portail.etancheite', { bar: suivi.etancheite.pression_bar, resultat: t(`mesures.etancheite.${suivi.etancheite.resultat}`) }) }}</p>
       </section>
 

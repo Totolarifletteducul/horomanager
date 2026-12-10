@@ -1,0 +1,138 @@
+ÉTAPE E1 — ÉVOLUTIONS DE L'ATELIER : METTRE À JOUR LE PC ET VÉRIFIER
+====================================================================
+
+Ce que E1 ajoute :
+  1. Rétablir une réparation annulée (propriétaire seulement, raison obligatoire).
+  2. Mesures : contrôle 0 h et 24 h, avant et après réparation.
+  3. Réserve de marche : annoncée (gardée sur la montre), mesurée avant / après.
+  4. Contrôle qualité : chaque point « OK » ou « Non applicable » (+ raison),
+     nouveau point « Réserve de marche ».
+  5. Catalogue des prestations propre à l'atelier (Paramètres > Prestations).
+  6. Infos données au client (mesures, étanchéité, réserve) : rien n'est montré
+     au client sans votre accord, réparation par réparation.
+
+ATTENTION, changement de comportement : avant E1, le suivi en ligne montrait
+toujours les mesures après réparation et le test d'étanchéité. Maintenant, il ne
+montre que ce que vous avez coché (onglet Mesures, ou d'office via Paramètres).
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+Docker Desktop doit être ouvert (« Engine running »).
+
+
+A. METTRE À JOUR LE PC                                                     [PC]
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+1. Base de données :
+
+    docker compose exec postgres bash /db/migrer.sh
+
+   Attendu : « -> migration 0020_evolutions_e1.sql » puis « Migrations a jour. »
+
+2. Services :
+
+    docker compose restart api powersync
+
+3. Tests de l'API :
+
+    docker compose exec api vendor/bin/phpunit
+
+   Attendu : « OK (52 tests, … ) ».
+
+4. Tests de sécurité de la base :
+
+    docker compose exec -T postgres psql -U postgres -d horomanager -f /db/tests/test_securite.sql
+
+   Attendu : OK 1 à OK 12, puis « Tous les tests sont passés. »
+
+5. App : pas de nouveau paquet. Dans Chrome, recharger avec Ctrl+Maj+R.
+   (Si Vite était arrêté : dans sa fenêtre, « cd app » puis « npm run dev ».)
+
+
+B. VÉRIFIER (compte proprio@demo.local, sauf mention)                      [PC]
+
+1. Prestations
+   - Menu Paramètres > section « Prestations » : la liste de l'atelier s'affiche.
+   - Bouton « Ajouter les prestations courantes (n) » : les prestations types
+     arrivent (révisions, pile, étanchéité, verre, polissage, réglage, diagnostic).
+     Le bouton disparaît quand il n'en manque plus.
+   - « Modifier » une prestation : changer le prix, Enregistrer -> la liste suit.
+   - « Désactiver » une prestation : elle passe en gris, « désactivée ».
+     Ouvrir une réception (Réparations > Nouvelle) : elle n'est plus proposée.
+     Puis « Réactiver ».
+   - Avec horloger@demo.local : la liste se voit, mais aucun bouton.
+
+2. Infos données au client (réglage d'office)
+   - Paramètres > « Infos données au client » : cocher « Mesures de réglage » et
+     « Réserve de marche », Enregistrer.
+   - Créer une réception de test. Ouvrir la réparation > onglet Mesures :
+     en haut, ces deux cases sont déjà cochées, « Test d'étanchéité » non.
+
+3. Tolérances
+   - Paramètres > Tolérances : 4 nouvelles lignes (amplitudes après 24 h,
+     variation 0 h -> 24 h, réserve min 90 %). Les modifier puis Enregistrer marche.
+
+4. Mesures 0 h / 24 h et réserve (onglet Mesures de la réparation de test)
+   - Pour « Avant » et « Après » : deux grilles côte à côte, « 0 h (remontée à
+     fond) » et « 24 h après ». Saisir quelques valeurs dans chacune.
+   - Sous les grilles : ligne « Écart 0 h -> 24 h » (variation de marche, baisse
+     d'amplitude), en vert si dans la tolérance.
+   - Courbe : la liste au-dessus permet de choisir 0 h ou 24 h.
+   - Import CSV : on choisit maintenant « avant/après » ET « 0 h / 24 h ».
+   - Réserve de marche : annoncée 42, avant 30, après 40.
+     Attendu : avant en rouge « 71 % de l'annoncée », après en vert « 95 % ».
+     Une valeur comme « abc » est refusée avec un message.
+   - Ouvrir une autre réparation de la MÊME montre : l'annoncée (42) est déjà là.
+
+5. Contrôle qualité avec « Non applicable »
+   - Changer le statut > « Prête » : 6 points, chacun avec « ✔ OK » et
+     « Non applicable ». Sans tout choisir, Enregistrer est refusé
+     (« Chaque point doit être OK ou non applicable. »).
+   - Mettre « Étanchéité » en « Non applicable », raison « vintage non étanche »,
+     le reste en OK, Enregistrer -> statut « Prête ».
+   - Onglet Résumé, carte Contrôle qualité : « — Étanchéité : non applicable
+     (vintage non étanche) ».
+
+6. Bon de restitution
+   - « Imprimer le bon » > « Bon de restitution » : mesures après, ligne
+     « Contrôle 24 h après » et réserve de marche (cases cochées au point 2).
+     Pas d'étanchéité (case non cochée). Les points « non applicables » du
+     contrôle qualité n'y figurent pas.
+   - Onglet Mesures : décocher « Mesures de réglage » -> le bon ne les montre plus.
+
+7. Suivi en ligne (client)
+   - Résumé > « Ouvrir » le suivi : même règle que le bon. Cocher / décocher
+     une case dans l'onglet Mesures, recharger le suivi : il suit.
+
+8. Rétablir une réparation annulée
+   - Changer le statut > « Annulée » (avec un commentaire).
+   - En haut du dossier : bouton « Rétablir ». La fenêtre propose le statut
+     d'avant l'annulation ; sans raison, refusé.
+   - Raison « annulée par erreur » > Rétablir : la réparation revient au statut
+     choisi ; onglet Historique : « Rétablie : annulée par erreur ».
+   - Note : les pièces libérées à l'annulation ne sont pas re-réservées.
+   - Avec horloger@demo.local (ou comptoir) : sur une réparation annulée, pas de
+     bouton « Rétablir » ; et la base refuse si on essaie autrement.
+
+
+C. METTRE EN LIGNE (quand tout B est bon)                           [PC puis SERVEUR]
+
+    git add .
+
+    git commit -m "E1 : retablir, mesures 24 h, reserve de marche, controle N/A, prestations, infos client"
+
+    git push
+
+    ssh ubuntu@200.234.76.32
+
+    cd ~/horomanager
+
+    bash production/deploy.sh
+
+   Attendu à la fin : « Version … en ligne. » (la migration 0020 passe au 5/6).
+
+   Puis sur https://app.horomanager.com (votre compte propriétaire) :
+   - Paramètres > Prestations > « Ajouter les prestations courantes », puis
+     mettre VOS prix (les prix proposés sont des exemples, HT).
+   - Paramètres > Infos données au client : cocher ce que vous voulez donner
+     d'office aux clients (ou rien).

@@ -2,7 +2,7 @@
 // Actions sur une réparation (écritures locales, synchronisées ensuite).
 // =====================================================================
 import { db } from './powersync/db'
-import { construireControle, type PointControle } from './reparations'
+import { construireControle, type PointControle, type EtatPoint } from './reparations'
 import type { Statut } from './statuts'
 import { session } from './session'
 
@@ -22,10 +22,11 @@ export async function changerStatut(reparationId: string, nouveau: Statut, comme
 
 export async function enregistrerControle(
   reparationId: string,
-  points: Partial<Record<PointControle, boolean>>,
+  points: Partial<Record<PointControle, EtatPoint>>,
   note: string,
+  raisons: Partial<Record<PointControle, string>> = {},
 ): Promise<boolean> {
-  const controle = construireControle(points, note)
+  const controle = construireControle(points, note, raisons)
   await db.execute('UPDATE reparations SET controle_qualite = ?, updated_at = ? WHERE id = ?', [
     JSON.stringify({ ...controle, membre_id: session.value?.utilisateur.membre_id ?? null }), maintenant(), reparationId,
   ])

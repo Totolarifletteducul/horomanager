@@ -1,20 +1,21 @@
 <script setup lang="ts">
-// Paramètres de l'atelier. Étape B4 : la partie « Facturation » (les autres
-// réglages arrivent avec leurs modules). Modifiable par le propriétaire.
+// Paramètres de l'atelier : facturation, prestations, emails, infos données
+// au client, tolérances des mesures. Modifiable par le propriétaire.
 import { useQuery } from '@powersync/vue'
 import { computed, ref, watch } from 'vue'
+import CataloguePrestations from '../components/parametres/CataloguePrestations.vue'
 import Bouton from '../components/ui/Bouton.vue'
 import { notifier } from '../composables/notifications'
 import { modifier } from '../donnees'
 import { choisirBlocPaiement, formaterIban, ibanValide, normaliserIban } from '../facturation'
 import { lireMontant } from '../format'
 import { t } from '../i18n'
-import { PROFILS_DEFAUT, profilsAtelier, type Tolerance } from '../mesures'
+import { INFOS_CLIENT, PROFILS_DEFAUT, infosClientDefaut, profilsAtelier, type InfoClient, type Tolerance } from '../mesures'
 import { role } from '../session'
 
 type Atelier = { id: string; nom: string; pays: string; devise: string; taux_tva: number; iban: string | null; numero_tva: string | null
   taux_horaire_centimes: number | null; delai_paiement_jours: number; validite_devis_jours: number; mentions_legales: string | null }
-const { data } = useQuery<Atelier & { profils_tolerance: string | null; relances_actives: number; relances_jours: string; emails_statut: number }>('SELECT id, nom, pays, devise, taux_tva, iban, numero_tva, taux_horaire_centimes, delai_paiement_jours, validite_devis_jours, mentions_legales, profils_tolerance, relances_actives, relances_jours, emails_statut FROM ateliers LIMIT 1')
+const { data } = useQuery<Atelier & { profils_tolerance: string | null; relances_actives: number; relances_jours: string; emails_statut: number; infos_client_defaut: string | null }>('SELECT id, nom, pays, devise, taux_tva, iban, numero_tva, taux_horaire_centimes, delai_paiement_jours, validite_devis_jours, mentions_legales, profils_tolerance, relances_actives, relances_jours, emails_statut, infos_client_defaut FROM ateliers LIMIT 1')
 const a = computed(() => data.value[0] ?? null)
 const proprio = computed(() => role.value === 'proprietaire')
 
@@ -49,7 +50,8 @@ async function enregistrer() {
 
 // ----- Tolérances des mesures de réglage ----------------------------------
 const CHAMPS_TOL: (keyof Tolerance)[] = ['moyenne_min', 'moyenne_max', 'ecart_max', 'marche_position_min', 'marche_position_max',
-  'amplitude_min_plat', 'amplitude_min_pendu', 'chute_max', 'repere_max']
+  'amplitude_min_plat', 'amplitude_min_pendu', 'chute_max', 'repere_max',
+  'amplitude24_min_plat', 'amplitude24_min_pendu', 'variation_24h_max', 'reserve_min_pct']
 const tol = ref<Record<string, Record<string, string>>>({})
 watch(a, (v) => {
   const p = profilsAtelier(v?.profils_tolerance)
@@ -61,7 +63,8 @@ async function enregistrerTolerances() {
   const resultat: Record<string, Tolerance> = {}
   for (const [nom, champs] of Object.entries(tol.value)) {
     const x = Object.fromEntries(CHAMPS_TOL.map((c) => [c, Number(String(champs[c]).replace(',', '.'))])) as unknown as Tolerance
-    if (CHAMPS_TOL.some((c) => !Number.isFinite(x[c])) || x.moyenne_min > x.moyenne_max || x.marche_position_min > x.marche_position_max) {
+    if (CHAMPS_TOL.some((c) => !Number.isFinite(x[c])) || x.moyenne_min > x.moyenne_max || x.marche_position_min > x.marche_position_max
+      || x.variation_24h_max < 0 || x.reserve_min_pct <= 0 || x.reserve_min_pct > 100) {
       return notifier('erreur', t('parametres.toleranceInvalide', { profil: nom }))
     }
     resultat[nom] = x
@@ -83,6 +86,16 @@ async function enregistrerEmails() {
     { emails_statut: v.emails_statut ? 1 : 0, relances_actives: v.relances_actives ? 1 : 0, relances_jours: v.relances_jours },
     { emails_statut: em.value.emails_statut ? 1 : 0, relances_actives: em.value.relances_actives ? 1 : 0,
       relances_jours: [...new Set(jours.map(Number))].sort((x, y) => x - y).join(',') })
+  notifier('succes', n ? t('reparations.enregistre') : t('reparations.rienAModifier'))
+}
+
+// ----- Infos données au client (cochées d'office à la réception) ----------
+const infos = ref<Record<InfoClient, boolean>>({ mesures: false, etancheite: false, reserve: false })
+watch(a, (v) => { infos.value = infosClientDefaut(v?.infos_client_defaut) }, { immediate: true })
+async function enregistrerInfos() {
+  const v = a.value
+  if (!v) return
+  const n = await modifier('ateliers', v.id, { infos_client_defaut: v.infos_client_defaut }, { infos_client_defaut: JSON.stringify(infos.value) })
   notifier('succes', n ? t('reparations.enregistre') : t('reparations.rienAModifier'))
 }
 
@@ -113,6 +126,8 @@ function reinitialiserTolerances() {
     <p v-else class="aide">{{ t('parametres.reserveProprio') }}</p>
   </section>
 
+  <CataloguePrestations v-if="a" :devise="a.devise" :proprio="proprio" />
+
   <section v-if="a" class="carte">
     <h2>{{ t('parametres.emails') }}</h2>
     <fieldset :disabled="!proprio">
@@ -122,6 +137,15 @@ function reinitialiserTolerances() {
       <p class="aide">{{ t('parametres.emailsAide') }}</p>
     </fieldset>
     <Bouton v-if="proprio" @click="enregistrerEmails">{{ t('commun.enregistrer') }}</Bouton>
+  </section>
+
+  <section v-if="a" class="carte">
+    <h2>{{ t('parametres.infosClient.titre') }}</h2>
+    <p class="aide">{{ t('parametres.infosClient.aide') }}</p>
+    <fieldset :disabled="!proprio">
+      <label v-for="i in INFOS_CLIENT" :key="i" class="case"><input v-model="infos[i]" type="checkbox" />{{ t(`mesures.infosClient.${i}`) }}</label>
+    </fieldset>
+    <Bouton v-if="proprio" @click="enregistrerInfos">{{ t('commun.enregistrer') }}</Bouton>
   </section>
 
   <section v-if="a" class="carte">

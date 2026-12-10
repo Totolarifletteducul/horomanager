@@ -10,6 +10,9 @@ export type Position = (typeof POSITIONS)[number]
 export const A_PLAT: readonly Position[] = ['CH', 'CB']
 export const PENDU: readonly Position[] = ['PH', 'PB', 'PG', 'PD']
 export type Moment = 'avant' | 'apres'
+/** Heure de la mesure : 0 = montre remontée à fond, 24 = 24 heures plus tard. */
+export type Heure = 0 | 24
+export const HEURES: readonly Heure[] = [0, 24]
 
 export interface Mesure { position: Position; marche: number | null; amplitude: number | null; repere: number | null }
 export type Grille = Record<Position, Mesure>
@@ -72,13 +75,27 @@ export interface Tolerance {
   chute_max: number                          // degrés
   repere_max: number                         // ms
   marche_position_min: number; marche_position_max: number // s/j, chaque position
+  amplitude24_min_plat: number; amplitude24_min_pendu: number // degrés, mesure à 24 h
+  variation_24h_max: number                  // s/j : écart de marche moyenne entre 0 h et 24 h
+  reserve_min_pct: number                    // % de la réserve de marche annoncée
 }
 
 /** Profils par défaut (réglables par le propriétaire dans Paramètres). */
 export const PROFILS_DEFAUT: Record<string, Tolerance> = {
-  standard:    { moyenne_min: -5, moyenne_max: 15, ecart_max: 20, amplitude_min_plat: 250, amplitude_min_pendu: 220, chute_max: 60, repere_max: 1.0, marche_position_min: -15, marche_position_max: 25 },
-  chronometre: { moyenne_min: -4, moyenne_max: 6, ecart_max: 10, amplitude_min_plat: 270, amplitude_min_pendu: 240, chute_max: 50, repere_max: 0.6, marche_position_min: -8, marche_position_max: 10 },
-  vintage:     { moyenne_min: -10, moyenne_max: 30, ecart_max: 30, amplitude_min_plat: 220, amplitude_min_pendu: 180, chute_max: 70, repere_max: 1.5, marche_position_min: -20, marche_position_max: 40 },
+  standard:    { moyenne_min: -5, moyenne_max: 15, ecart_max: 20, amplitude_min_plat: 250, amplitude_min_pendu: 220, chute_max: 60, repere_max: 1.0, marche_position_min: -15, marche_position_max: 25,
+                 amplitude24_min_plat: 220, amplitude24_min_pendu: 200, variation_24h_max: 10, reserve_min_pct: 90 },
+  chronometre: { moyenne_min: -4, moyenne_max: 6, ecart_max: 10, amplitude_min_plat: 270, amplitude_min_pendu: 240, chute_max: 50, repere_max: 0.6, marche_position_min: -8, marche_position_max: 10,
+                 amplitude24_min_plat: 240, amplitude24_min_pendu: 220, variation_24h_max: 6, reserve_min_pct: 90 },
+  vintage:     { moyenne_min: -10, moyenne_max: 30, ecart_max: 30, amplitude_min_plat: 220, amplitude_min_pendu: 180, chute_max: 70, repere_max: 1.5, marche_position_min: -20, marche_position_max: 40,
+                 amplitude24_min_plat: 190, amplitude24_min_pendu: 160, variation_24h_max: 15, reserve_min_pct: 90 },
+}
+
+/**
+ * Tolérance à appliquer à une grille : à 24 h, l'amplitude minimale est celle
+ * « à 24 h » (le ressort est moins armé) ; le reste ne change pas.
+ */
+export function toleranceHeure(t: Tolerance, heure: Heure): Tolerance {
+  return heure === 24 ? { ...t, amplitude_min_plat: t.amplitude24_min_plat, amplitude_min_pendu: t.amplitude24_min_pendu } : t
 }
 
 /** Profils de l'atelier : défauts + réglages enregistrés (champ par champ). */
@@ -111,6 +128,60 @@ export function verdictCase(champ: 'marche' | 'amplitude' | 'repere', v: number 
   if (champ === 'marche') return entre(v, t.marche_position_min, t.marche_position_max)
   if (champ === 'amplitude') return entre(v, A_PLAT.includes(position) ? t.amplitude_min_plat : t.amplitude_min_pendu, 400)
   return entre(v, 0, t.repere_max)
+}
+
+// ---------------------------------------------------------------------
+// Comparaison 0 h → 24 h et réserve de marche
+// ---------------------------------------------------------------------
+export interface Ecart24h {
+  variationMarche: number | null      // |marche moyenne 24 h - 0 h| (s/j)
+  baisseAmplitudePlat: number | null  // amplitude à plat 0 h - 24 h (degrés)
+  baisseAmplitudePendu: number | null // amplitude pendue 0 h - 24 h (degrés)
+  verdict: Verdict                    // variation de marche dans la tolérance ?
+}
+
+export function ecart24h(g0: Grille, g24: Grille, t: Tolerance): Ecart24h {
+  const s0 = synthese(g0)
+  const s24 = synthese(g24)
+  const diff = (a: number | null, b: number | null) => (a === null || b === null ? null : a - b)
+  const v = diff(s24.marcheMoyenne, s0.marcheMoyenne)
+  const variation = v === null ? null : Math.round(Math.abs(v) * 10) / 10
+  return {
+    variationMarche: variation,
+    baisseAmplitudePlat: diff(s0.amplitudePlat, s24.amplitudePlat),
+    baisseAmplitudePendu: diff(s0.amplitudePendu, s24.amplitudePendu),
+    verdict: entre(variation, 0, t.variation_24h_max),
+  }
+}
+
+/** Réserve de marche mesurée comparée à l'annoncée : pourcentage et verdict (seuil en %). */
+export function verdictReserve(mesuree: number | null | undefined, annoncee: number | null | undefined, seuilPct: number):
+  { pourcentage: number | null; verdict: Verdict } {
+  if (mesuree === null || mesuree === undefined) return { pourcentage: null, verdict: null }
+  if (!annoncee || annoncee <= 0) return { pourcentage: null, verdict: null }
+  const pourcentage = Math.round((mesuree / annoncee) * 100)
+  return { pourcentage, verdict: pourcentage >= seuilPct ? 'ok' : 'hors' }
+}
+
+// ---------------------------------------------------------------------
+// Informations montrées au client (portail, bon de restitution)
+// ---------------------------------------------------------------------
+export type InfoClient = 'mesures' | 'etancheite' | 'reserve'
+export const INFOS_CLIENT: readonly InfoClient[] = ['mesures', 'etancheite', 'reserve']
+
+/** Cases cochées d'avance à la réception, d'après le réglage de l'atelier (rien par défaut). */
+export function infosClientDefaut(json: string | null | undefined): Record<InfoClient, boolean> {
+  let x: Partial<Record<InfoClient, unknown>> = {}
+  try { x = json ? JSON.parse(json) : {} } catch { x = {} }
+  return { mesures: x.mesures === true, etancheite: x.etancheite === true, reserve: x.reserve === true }
+}
+
+/** Lecture d'une durée en heures : « 42 », « 41,5 » ; vide = null ; NaN = invalide. */
+export function lireHeures(texte: string): number | null {
+  const s = texte.trim().replace(',', '.').replace(/\s*h$/i, '')
+  if (s === '') return null
+  const v = Number(s)
+  return Number.isFinite(v) && v >= 0 && v < 2000 ? Math.round(v * 10) / 10 : Number.NaN
 }
 
 /** Lecture d'une case : « +5 », « -3,5 », vide = pas de mesure ; NaN = invalide. */
