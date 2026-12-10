@@ -18,6 +18,21 @@ final class PhotosTest extends TestApi
         $this->assertStringEndsWith('X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404', $url);
     }
 
+    public function testUrlPasseeParLAppMaisSigneePourLeStockage(): void
+    {
+        // Production : l'app envoie à https://app…/stockage/…, Caddy transmet au stockage.
+        // La signature doit être celle d'une URL directe vers le stockage.
+        $t = gmmktime(0, 0, 0, 5, 24, 2013);
+        $direct = new S3('x', 'https://examplebucket.s3.amazonaws.com', '', 'us-east-1',
+            'AKIAIOSFODNN7EXAMPLE', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY');
+        $parApp = new S3('x', 'https://app.horomanager.com/stockage', '', 'us-east-1',
+            'AKIAIOSFODNN7EXAMPLE', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', 'https://examplebucket.s3.amazonaws.com');
+        $urlDirecte = $direct->urlPresignee('GET', 'test.txt', 86400, [], $t);
+        $urlApp = $parApp->urlPresignee('GET', 'test.txt', 86400, [], $t);
+        $this->assertStringStartsWith('https://app.horomanager.com/stockage/test.txt?', $urlApp);
+        $this->assertSame(parse_url($urlDirecte, PHP_URL_QUERY), parse_url($urlApp, PHP_URL_QUERY), 'même signature');
+    }
+
     public function testUrlPresigneePourUneReparationDeSonAtelier(): void
     {
         $reparation = Db::pourAtelier(self::GENEVE, null, fn (PDO $p) => (string) $p->query('SELECT id FROM reparations LIMIT 1')->fetchColumn());

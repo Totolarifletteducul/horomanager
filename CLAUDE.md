@@ -34,6 +34,17 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
   Jamais de base64 dans la base. En développement : RustFS 1.0 (Apache 2.0, choisi
   à l'étape A3 ; MinIO est abandonné).
 - Hébergement : VPS Infomaniak, Docker Compose, Caddy pour le HTTPS.
+- Production (décidé à l'étape D1, 10.12.2026) : VPS Lite 2 vCPU / 4 Go, Ubuntu LTS,
+  200.234.76.32, domaine horomanager.com. Caddy sert app.horomanager.com (app + /api +
+  /powersync + /stockage à la même adresse : ni CORS ni port bloqué), suivi. (portail
+  seul), api. et sync. (pour les futures apps bureau et mobile). API servie par Apache
+  dans son image (api/Dockerfile.prod). Photos : Infomaniak Object Storage
+  (s3.gva2.infomaniak.cloud, région gva2), passées par /stockage et signées pour le
+  stockage (S3_ENDPOINT_SIGNE). Sauvegardes : pg_dump chiffré par age (clé publique
+  sur le serveur, clé privée chez Benjamin), bucket séparé, 30 jours. Surveillance :
+  script du conteneur « outils » (emails), service externe possible plus tard
+  (HEARTBEAT_URL). Code : dépôt GitHub privé (code seulement, aucune donnée client ;
+  le serveur a une clé de déploiement en lecture seule).
 
 ## Conformité nLPD / RGPD (non négociable)
 - Aucun service américain ni CDN externe : pas de Google Fonts, pas de CDN JavaScript,
@@ -79,7 +90,10 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
     LISEZMOI.txt              (point de départ)
     CLAUDE.md                 (ce fichier)
     docker-compose.yml        (développement)
+    docker-compose.prod.yml   (production, sur le serveur)
     .env.example              (modèle des mots de passe -> copier en .env)
+    .env.production.example   (modèle du .env du serveur)
+    production/               (Caddyfile, images, scripts serveur : deploy, sauvegarde…)
     db/migrations/ db/seed/ db/tests/ db/init/ db/migrer.sh
     powersync/                (service.yaml, sync-rules.yaml)
     api/                      (PHP Slim)
@@ -187,8 +201,8 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           Migration 0018 : comptoir ne retire pas une photo « reception » ; clé
           cohérente avec l'atelier. Dev : photos envoyées à http://localhost:5173/horomanager-photos/…
           (S3_ENDPOINT_PUBLIC), proxy Vite vers RustFS sans changer Host (signé) : pas de CORS.
-          En production : CORS du bucket Infomaniak à régler (D1) ; fichiers des
-          photos supprimées restent dans le stockage (nettoyage à prévoir en D1).
+          En production (D1) : photos passées par https://app…/stockage (pas de CORS) ;
+          fichiers des photos supprimées nettoyés chaque dimanche (conteneur outils).
 - [x] B8  Tableau de bord : écrit le 10.12.2026 (97 tests Vitest, build OK) — à vérifier
           sur le PC (docs/test-B8.txt). Calculs : app/src/tableauDeBord.ts (délai moyen,
           acceptation, charge par horloger, vendu/réel au prorata, fréquents, ZIP).
@@ -206,4 +220,25 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           Modèles fr/de/it/en : api/src/Modeles.php. Migration 0019. URL_PORTAIL (compose).
 - [-] C1  Migration Firebase : abandonnée le 10.12.2026 (Benjamin repart de zéro).
 - [ ] C2  [ ] C3
-- [ ] D1  [ ] D2
+- [x] D1  Production : écrit le 10.12.2026 — à vérifier sur le serveur
+          (docs/serveur-installation.txt puis docs/checklist-ouverture.txt).
+          docker-compose.prod.yml (postgres, powersync + stockage, api Apache, taches,
+          web = Caddy + app construite, outils). Seuls 80/443 publiés, versions figées
+          (PowerSync 1.28, Caddy 2.11, PostgreSQL 16), limites mémoire, CHARGER_DEMO=0.
+          production/ : deploy.sh (sauvegarde avant migration), retour-arriere.sh,
+          generer-secrets.sh, creer-atelier.sh (premier atelier + propriétaire),
+          restaurer-essai.sh (base jetable + comparaison table par table),
+          restaurer.sh (réelle), tester-securite.sh (12 tests sur copie de la structure).
+          outils/ (cron) : sauvegarde 02h30, veille 5 min (API, PowerSync, HTTPS,
+          disque > 80 %, alerte après 2 échecs, rappel 6 h, « rétabli »), nettoyage
+          des photos orphelines (dimanche, > 30 jours, garde-fous), rapport du lundi.
+          API : nom de l'atelier comme expéditeur des emails ; S3 : création du bucket
+          avec région si exigée, CORS possible (S3_CORS_ORIGINES, inutile en prod),
+          URL signées pour le stockage mais passées par l'app (S3_ENDPOINT_SIGNE).
+          Seed de démo corrigé (commande créée en brouillon puis envoyée : il échouait
+          sur une base neuve depuis 0016). Testé : PHPUnit 46, API sous Apache, Caddy,
+          CSP sans violation dans Chrome, sauvegarde/restauration/nettoyage/veille avec
+          un S3 local, restauration sur base neuve, 12 tests sur copie de structure.
+          Docs : serveur-installation, mise-a-jour-serveur, sauvegarde-restauration,
+          checklist-ouverture.
+- [ ] D2

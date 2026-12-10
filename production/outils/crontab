@@ -1,0 +1,6 @@
+# Programme du conteneur « outils » (heure de Genève, TZ=Europe/Zurich)
+# minute heure jour mois jour-semaine  commande
+*/5  *  *  *  *   /outils/veille.sh            >> /proc/1/fd/1 2>&1
+30   2  *  *  *   /outils/sauvegarde.sh        >> /proc/1/fd/1 2>&1
+15   4  *  *  0   /outils/nettoyage-photos.sh  >> /proc/1/fd/1 2>&1
+0    8  *  *  1   /outils/rapport.sh           >> /proc/1/fd/1 2>&1

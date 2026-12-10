@@ -110,6 +110,10 @@ POST /api/photos/presign
   L'app envoie ensuite le fichier avec PUT sur upload_url, avec exactement ces
   en-têtes, puis enregistre la clé dans la table photos (colonne cle_s3).
   JPEG uniquement, 10 Mo maximum, adresse valable 10 minutes.
+  Adresse des URL : développement http://localhost:5173/horomanager-photos/… (proxy
+  Vite vers RustFS) ; production https://app.DOMAINE/stockage/horomanager-photos/…
+  (Caddy transmet à Infomaniak). S3_ENDPOINT_SIGNE = adresse pour laquelle l'URL est
+  signée (production : celle du stockage) ; sans elle, S3_ENDPOINT_PUBLIC.
 
 POST /api/photos/lecture
   Corps : {"cle": "<atelier>/<reparation>/<uuid>.jpg"}

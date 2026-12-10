@@ -1,0 +1,113 @@
+SAUVEGARDES ET RESTAURATION
+===========================
+
+1. COMMENT ÇA MARCHE
+--------------------
+  Chaque nuit à 02h30, le conteneur « outils » du serveur :
+    base PostgreSQL --pg_dump--> chiffrement (clé PUBLIQUE age1…) --> Infomaniak
+    Object Storage, bucket « horomanager-sauvegardes » (Suisse, séparé du serveur).
+  - Le fichier n'existe jamais en clair, ni sur le disque, ni dans le stockage.
+  - 30 jours de sauvegardes sont gardés ; les plus anciennes sont supprimées
+    seulement après une sauvegarde réussie.
+  - deploy.sh fait aussi une sauvegarde juste avant chaque mise à jour.
+  - Si une sauvegarde échoue : email immédiat à ALERTE_EMAIL. Chaque lundi à 08h00,
+    un rapport rappelle la date de la dernière sauvegarde réussie.
+  - Les photos sont déjà dans Object Storage (hors du serveur) : elles ne sont pas
+    dans ces sauvegardes et ne disparaissent pas si le serveur est perdu.
+  - Le VPS Lite n'a pas d'instantanés (« snapshots ») : ces sauvegardes sont la
+    seule copie de la base. D'où l'essai de restauration tous les 3 mois.
+
+  LA CLÉ PRIVÉE (fichier cle-sauvegarde.txt, ligne AGE-SECRET-KEY-1…)
+  - est la SEULE à pouvoir relire les sauvegardes ;
+  - n'est PAS sur le serveur (même un pirate du serveur ne peut pas lire les
+    anciennes sauvegardes) ;
+  - est sur ton PC (C:\Users\Benja\Documents\HoroManager-cles\) + clé USB
+    (+ papier au coffre si tu veux) ;
+  - perdue = sauvegardes illisibles. Ne jamais l'envoyer par email ni dans le chat.
+
+
+2. COMMANDES UTILES                                                         [SERVEUR]
+
+    cd ~/horomanager
+
+   Sauvegarder tout de suite :
+
+    docker compose exec outils /outils/sauvegarde.sh
+
+   Liste des sauvegardes (date, taille, nom) :
+
+    docker compose exec outils bash -c '. /outils/commun.sh; rclone lsl stockage:$SAUVEGARDE_BUCKET'
+
+   Journal des sauvegardes et de la surveillance :
+
+    docker compose logs --tail 50 outils
+
+
+3. ESSAI DE RESTAURATION (maintenant, puis tous les 3 mois)
+-----------------------------------------------------------
+  Vérifie qu'une sauvegarde se relit vraiment, SANS toucher à la vraie base.
+
+  a) Copier la clé privée sur le serveur, pour la durée de l'essai           [PC]
+
+    scp "C:\Users\Benja\Documents\HoroManager-cles\cle-sauvegarde.txt" ubuntu@200.234.76.32:cle-sauvegarde.txt
+
+  b) Lancer l'essai                                                         [SERVEUR]
+
+    ssh ubuntu@200.234.76.32
+
+    cd ~/horomanager
+
+    bash production/restaurer-essai.sh ~/cle-sauvegarde.txt
+
+   Le script :
+     1. fait une sauvegarde fraîche,
+     2. la télécharge, la déchiffre et la restaure dans une base vide jetable,
+     3. compare, table par table, le nombre de lignes avec la vraie base,
+     4. supprime la base jetable ET la clé copiée sur le serveur.
+   Attendu : un tableau (table / vraie / restaurée) puis
+             « RÉSULTAT : ESSAI RÉUSSI » et « Clé privée effacée du serveur ».
+   Une petite différence est normale seulement si quelqu'un travaillait dans
+   l'app au même moment.
+
+
+4. RESTAURATION RÉELLE (seulement en cas de vrai problème)
+---------------------------------------------------------
+  Exemples : données effacées par erreur, mise à jour qui a abîmé des données.
+  Tout ce qui a été saisi APRÈS la sauvegarde choisie sera perdu (sauf ce qui
+  attend encore sur un poste resté hors-ligne).
+
+  a) Choisir la sauvegarde : liste ci-dessus (partie 2). Sans précision, le
+     script prend la plus récente.
+  b) Copier la clé privée sur le serveur (comme en 3a)                       [PC]
+
+    scp "C:\Users\Benja\Documents\HoroManager-cles\cle-sauvegarde.txt" ubuntu@200.234.76.32:cle-sauvegarde.txt
+
+  c) Restaurer                                                              [SERVEUR]
+
+    cd ~/horomanager
+
+    bash production/restaurer.sh ~/cle-sauvegarde.txt
+
+   ou une sauvegarde précise :
+
+    bash production/restaurer.sh ~/cle-sauvegarde.txt horomanager_2026-12-24_023000.dump.age
+
+   Le script demande de taper RESTAURER, puis :
+     1. sauvegarde l'état actuel (pour pouvoir revenir en arrière),
+     2. restaure dans une base à part et la contrôle,
+     3. arrête l'app et remplace l'ancienne base,
+     4. remet PowerSync à zéro (il recopie tout) et redémarre.
+   Les postes se resynchronisent seuls en quelques minutes. La clé privée est
+   effacée du serveur à la fin.
+
+
+5. SI LE SERVEUR ENTIER EST PERDU
+---------------------------------
+  1. Commander un nouveau VPS, pointer les 4 adresses DNS vers sa nouvelle IP.
+  2. docs/serveur-installation.txt, parties B1 à B10.
+  3. Au lieu de B11 : recréer le fichier .env en collant la copie gardée dans ton
+     gestionnaire de mots de passe :   nano .env
+  4. B12 : bash production/deploy.sh --premier   (crée une base vide)
+  5. Partie 4 ci-dessus (restauration réelle, sauvegarde la plus récente).
+     La sauvegarde de sécurité du début peut échouer (base vide) : répondre « oui ».
+  6. Chacun se reconnecte une fois (les clés de connexion du serveur sont neuves).

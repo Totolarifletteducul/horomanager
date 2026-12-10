@@ -1,0 +1,365 @@
+INSTALLER HOROMANAGER SUR LE SERVEUR INFOMANIAK (ÉTAPE D1)
+==========================================================
+
+Serveur : VPS Lite Infomaniak, Ubuntu LTS, adresse 200.234.76.32, utilisateur ubuntu.
+Domaine : horomanager.com (app., api., sync., suivi. pointent déjà vers le serveur).
+Durée : environ 1 h 30 la première fois. On peut s'arrêter entre deux parties.
+
+Règles de lecture :
+  - [PC]      = fenêtre PowerShell sur ton PC (pas celle de Vite).
+  - [SERVEUR] = fenêtre PowerShell connectée au serveur (après « ssh ubuntu@… »).
+  - Une commande par ligne : copie, colle (clic droit), Entrée, attends la fin.
+  - Les lignes commençant par « Attendu : » disent ce que tu dois voir.
+  - Rien de secret (mot de passe, clé) ne doit être envoyé dans le chat.
+
+
+PARTIE A — SUR LE PC (préparatifs)
+==================================
+
+A1. Envoyer la version D1 sur GitHub                                      [PC]
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+    git add .
+
+    git commit -m "D1 mise en production"
+
+    git push
+
+   Attendu : quelques lignes se terminant par « main -> main » (ou « master -> master »).
+
+
+A2. Créer la clé de chiffrement des sauvegardes                            [PC]
+
+   Docker Desktop doit être ouvert. La clé est créée sur ton PC, dans un dossier
+   À PART du projet (elle ne doit jamais aller sur GitHub).
+
+    mkdir "C:\Users\Benja\Documents\HoroManager-cles"
+
+    docker run --rm -v "C:\Users\Benja\Documents\HoroManager-cles:/sortie" alpine:3.22 sh -c "apk add --no-cache -q age && age-keygen -o /sortie/cle-sauvegarde.txt"
+
+   Attendu : « Public key: age1… ».
+
+    Get-Content "C:\Users\Benja\Documents\HoroManager-cles\cle-sauvegarde.txt"
+
+   Le fichier contient 3 lignes :
+     # created: …
+     # public key: age1xxxxxxxx…        <- CLÉ PUBLIQUE : elle ira sur le serveur
+     AGE-SECRET-KEY-1XXXXXXXX…         <- CLÉ PRIVÉE : seule capable de relire les sauvegardes
+
+   Tout de suite :
+     1. Copie le fichier cle-sauvegarde.txt sur une clé USB, rangée ailleurs
+        que le PC (et si tu veux, imprime-le et mets-le au coffre).
+     2. Note la clé publique (age1…) : tu la colleras à l'étape B11.
+   Si cette clé privée est perdue, les sauvegardes deviennent illisibles.
+   Ne l'envoie jamais par email, ni dans le chat.
+
+
+A3. Créer la clé d'accès au stockage (Object Storage)                      [Manager]
+
+   Dans le Manager Infomaniak : Public Cloud > projet « horomanager » >
+   Object Storage. Cherche « Clés d'accès » (ou « Access keys », « Identifiants S3 »)
+   et crée une clé.
+     - Note la clé d'accès et la clé secrète dans ton gestionnaire de mots de passe
+       (la clé secrète n'est souvent affichée qu'une seule fois).
+     - Vérifie l'adresse du stockage indiquée (« endpoint ») : on a prévu
+       https://s3.gva2.infomaniak.cloud et la région gva2. Si l'interface en
+       indique une autre, note-la (tu l'écriras dans .env à l'étape B11).
+     - Ne crée PAS les espaces de stockage (buckets) : l'app crée
+       « horomanager-photos » à son premier démarrage et la première sauvegarde
+       crée « horomanager-sauvegardes ».
+   Si tu ne trouves pas où créer la clé : envoie-moi une capture de la page.
+
+
+A4. Vérifier que les 4 adresses pointent vers le serveur                   [PC]
+
+    nslookup app.horomanager.com
+
+    nslookup api.horomanager.com
+
+    nslookup sync.horomanager.com
+
+    nslookup suivi.horomanager.com
+
+   Attendu à chaque fois : « Address: 200.234.76.32 » (après les lignes du serveur DNS).
+
+
+PARTIE B — SUR LE SERVEUR
+=========================
+
+B1. Première connexion                                                     [PC]
+
+    ssh ubuntu@200.234.76.32
+
+   La toute première fois : « Are you sure you want to continue connecting » ->
+   tape yes puis Entrée. Attendu : une ligne qui finit par « ubuntu@…:~$ ».
+   À partir d'ici, tu es sur le serveur. Pour en sortir : exit
+
+
+B2. Mises à jour du système                                                [SERVEUR]
+
+    sudo apt update
+
+    sudo NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade
+
+    sudo reboot
+
+   La connexion se coupe : c'est normal. Attends 1 minute, puis [PC] :
+
+    ssh ubuntu@200.234.76.32
+
+
+B3. Fuseau horaire de Genève                                               [SERVEUR]
+
+    sudo timedatectl set-timezone Europe/Zurich
+
+    date
+
+   Attendu : l'heure de Genève (CET).
+
+
+B4. Mémoire d'appoint (2 Go de « swap »)                                   [SERVEUR]
+
+   Évite un arrêt brutal si la mémoire manque (construction de l'app, pic de charge).
+
+    free -h
+
+   Si la ligne « Swap: » montre déjà 1 Go ou plus : passe à B5. Sinon :
+
+    sudo fallocate -l 2G /swapfile
+
+    sudo chmod 600 /swapfile
+
+    sudo mkswap /swapfile
+
+    sudo swapon /swapfile
+
+    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+
+    free -h
+
+   Attendu : « Swap: 2.0Gi ».
+
+
+B5. Pare-feu : seulement SSH (22), HTTP (80) et HTTPS (443)                 [SERVEUR]
+
+    sudo ufw allow OpenSSH
+
+    sudo ufw allow 80/tcp
+
+    sudo ufw allow 443/tcp
+
+    sudo ufw allow 443/udp
+
+    sudo ufw enable
+
+   Question « Command may disrupt existing ssh connections. Proceed? » -> y puis Entrée.
+
+    sudo ufw status
+
+   Attendu : « Status: active » et les lignes OpenSSH, 80/tcp, 443/tcp, 443/udp.
+   Si le Manager Infomaniak propose aussi un pare-feu pour ce VPS : y ouvrir les
+   mêmes ports (22, 80, 443), rien d'autre.
+
+
+B6. SSH : connexion par clé uniquement, jamais en « root »                  [SERVEUR]
+
+    printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' | sudo tee /etc/ssh/sshd_config.d/99-horomanager.conf
+
+    sudo sshd -t
+
+   Attendu : aucune réponse (= réglage correct).
+
+    sudo systemctl restart ssh
+
+   IMPORTANT : NE FERME PAS cette fenêtre. Ouvre une NOUVELLE fenêtre PowerShell
+   sur le PC et vérifie que tu peux toujours te connecter :
+
+    ssh ubuntu@200.234.76.32
+
+   Si ça marche : ferme la nouvelle fenêtre (exit) et continue dans la première.
+   Si ça ne marche pas : reviens dans la première fenêtre et envoie-moi une capture.
+
+
+B7. Fail2ban : bloque les robots qui essaient des mots de passe            [SERVEUR]
+
+    sudo apt install -y fail2ban python3-systemd
+
+    printf '[sshd]\nenabled = true\nbackend = systemd\nmaxretry = 5\nbantime = 1h\n' | sudo tee /etc/fail2ban/jail.local
+
+    sudo systemctl enable fail2ban
+
+    sudo systemctl restart fail2ban
+
+    sudo fail2ban-client status sshd
+
+   Attendu : « Status for the jail: sshd ».
+
+
+B8. Mises à jour de sécurité automatiques                                  [SERVEUR]
+
+   Ubuntu installe seul les correctifs de sécurité chaque jour, et redémarre le
+   serveur à 03h30 si un correctif l'exige (l'app redémarre seule, après la
+   sauvegarde de 02h30).
+
+    sudo apt install -y unattended-upgrades
+
+    printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' | sudo tee /etc/apt/apt.conf.d/20auto-upgrades
+
+    printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "03:30";\n' | sudo tee /etc/apt/apt.conf.d/52horomanager-redemarrage
+
+
+B9. Installer Docker (dépôt officiel de Docker)                             [SERVEUR]
+
+    sudo apt install -y ca-certificates curl
+
+    sudo install -m 0755 -d /etc/apt/keyrings
+
+    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+
+    sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list
+
+    sudo apt update
+
+    sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+    sudo usermod -aG docker ubuntu
+
+    exit
+
+   Reconnecte-toi [PC] (pour que le droit d'utiliser Docker soit pris en compte) :
+
+    ssh ubuntu@200.234.76.32
+
+    docker run --rm hello-world
+
+   Attendu : « Hello from Docker! ».
+
+
+B10. Récupérer le code depuis GitHub (accès en lecture seule)               [SERVEUR]
+
+   Le serveur reçoit sa propre clé, qui permet seulement de LIRE le dépôt.
+
+    ssh-keygen -t ed25519 -C "serveur-horomanager" -f ~/.ssh/github_horomanager -N ""
+
+    cat ~/.ssh/github_horomanager.pub
+
+   Copie la ligne affichée (elle commence par ssh-ed25519). Sur github.com :
+   dépôt « horomanager » > Settings > Deploy keys > Add deploy key
+     - Title : Serveur Infomaniak
+     - Key   : colle la ligne
+     - NE COCHE PAS « Allow write access »
+     - Add key
+
+    printf 'Host github.com\n  IdentityFile ~/.ssh/github_horomanager\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+
+    chmod 600 ~/.ssh/config
+
+    ssh -T git@github.com
+
+   Question « Are you sure you want to continue connecting » -> yes.
+   Attendu : « Hi Totolarifletteducul/horomanager! You've successfully authenticated… ».
+
+    git clone git@github.com:Totolarifletteducul/horomanager.git ~/horomanager
+
+    cd ~/horomanager
+
+
+B11. Le fichier des réglages et mots de passe (.env)                        [SERVEUR]
+
+    bash production/generer-secrets.sh
+
+   Attendu : « Fichier .env créé » et la liste des 6 lignes à remplir.
+   Les mots de passe de la base sont déjà tirés au hasard : n'y touche pas.
+
+    nano .env
+
+   Dans l'éditeur nano (la souris ne sert pas : flèches du clavier) :
+     - va sur chaque ligne « …=__A_REMPLIR__ », efface __A_REMPLIR__ (touche Suppr)
+       et colle la valeur (clic droit) :
+         ALERTE_EMAIL             l'adresse que tu lis tous les jours (alertes)
+         S3_ACCESS_KEY            la clé d'accès de l'étape A3
+         S3_SECRET_KEY            la clé secrète de l'étape A3
+         SAUVEGARDE_CLE_PUBLIQUE  la clé publique age1… de l'étape A2
+         MAIL_ADRESSE             contact@horomanager.com (ou proprio@…)
+         SMTP_PASSWORD            le mot de passe de CETTE boîte mail
+     - si le mot de passe mail contient un des caractères  $  #  espace  ou  " :
+       entoure-le de guillemets simples, ex.  SMTP_PASSWORD='mon$mot de passe'
+     - si l'étape A3 a montré une autre adresse de stockage : corrige aussi
+       S3_ENDPOINT et S3_REGION.
+     - enregistrer : Ctrl+O puis Entrée ; quitter : Ctrl+X
+
+    grep -c __A_REMPLIR__ .env
+
+   Attendu : 0.
+
+   Copie de secours : affiche le fichier, sélectionne tout et colle-le dans une
+   note sécurisée de ton gestionnaire de mots de passe (pas dans le chat) :
+
+    cat .env
+
+
+B12. Premier démarrage                                                      [SERVEUR]
+
+    bash production/deploy.sh --premier
+
+   La première fois : 5 à 10 minutes (construction de l'app et des images).
+   Attendu à la fin : « Vérification du site https://app.horomanager.com … OK »
+   puis « Version … en ligne. »
+
+   Vérifier que le stockage des photos est prêt :
+
+    docker compose logs api | grep Stockage
+
+   Attendu : « Stockage photos : bucket « horomanager-photos » créé. » (ou « présent »).
+   Si tu vois « impossible » : envoie-moi la ligne (clés S3 ou adresse du stockage).
+
+
+B13. Créer ton atelier et ton compte                                        [SERVEUR]
+
+    bash production/creer-atelier.sh
+
+   Réponds aux questions (Entrée = valeur proposée entre crochets).
+   Mot de passe : 12 caractères minimum ; rien ne s'affiche quand tu tapes, c'est normal.
+   Attendu : « Atelier créé : … » puis « Terminé ».
+
+
+B14. Vérifications                                                          [Chrome + SERVEUR]
+
+   1. Chrome : https://app.horomanager.com -> cadenas dans la barre d'adresse ->
+      connexion avec ton email et ton mot de passe.
+   2. Paramètres : compléter l'adresse, l'IBAN, les mentions légales, les
+      prestations ; cocher « Emails aux clients » si tu veux les avis automatiques.
+   3. Créer un client de test, une montre, une réparation ; ajouter une photo ->
+      la vignette passe à « envoyée » après quelques secondes.
+   4. Bon de dépôt : scanner le QR code avec ton téléphone EN 4G (pas en Wi-Fi) ->
+      la page de suivi s'ouvre sur https://suivi.horomanager.com/suivi/…
+   5. Email d'alerte de test [SERVEUR] :
+
+    docker compose exec outils /outils/test-email.sh
+
+      Attendu : « email de test envoyé » et le message dans ta boîte (regarde
+      aussi les indésirables la première fois).
+   6. Sauvegarde tout de suite [SERVEUR] :
+
+    docker compose exec outils /outils/sauvegarde.sh
+
+      Attendu : « terminée : horomanager_….dump.age (…) ».
+   7. Essai de restauration : docs/sauvegarde-restauration.txt, partie 3.
+   8. Annuler ou supprimer la réparation et le client de test.
+
+
+B15. Avant d'ouvrir aux clients : docs/checklist-ouverture.txt
+
+
+EN CAS DE SOUCI
+===============
+  État des services :           docker compose ps
+  Journal d'un service :        docker compose logs --tail 50 api
+                                (ou web, powersync, postgres, taches, outils)
+  Tout redémarrer :             docker compose up -d
+  Le site ne s'affiche pas en HTTPS juste après le premier démarrage :
+    les certificats peuvent prendre 1 à 2 minutes ;  docker compose logs web
+  Mises à jour suivantes : docs/mise-a-jour-serveur.txt

@@ -19,3 +19,6 @@ Thumbs.db
 # Ancienne app et exports Firebase (données réelles de clients)
 ancien/*
 !ancien/LISEZMOI.txt
+
+# Serveur : version notée par production/deploy.sh pour le retour arrière
+.version-precedente

@@ -11,7 +11,7 @@ replication:
   connections:
     - type: postgresql
       uri: !env PS_DATA_SOURCE_URI
-      sslmode: disable          # réseau Docker interne ; en production : verify-full
+      sslmode: disable          # réseau Docker interne (dev et production), jamais exposé
 
 # Stockage interne de PowerSync : une base Postgres séparée
 storage:

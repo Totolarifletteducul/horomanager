@@ -1,0 +1,113 @@
+# =====================================================================
+# Caddy — production HoroManager Pro
+# Les valeurs {$DOMAINE}, {$ACME_EMAIL}, {$S3_ENDPOINT}, {$S3_BUCKET_PHOTOS} viennent
+# du fichier .env (via docker-compose.prod.yml).
+#   app.DOMAINE    l'application (avec /api, /powersync et /stockage à la même adresse)
+#   suivi.DOMAINE  le portail de suivi des clients (lecture seule)
+#   api.DOMAINE    l'API seule (futures apps bureau et mobile)
+#   sync.DOMAINE   PowerSync seul (futures apps bureau et mobile)
+# =====================================================================
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+# En-têtes de sécurité communs
+(securite) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+	}
+}
+
+# Fichiers de l'app (construite par production/web.Dockerfile)
+(fichiers_app) {
+	root * /srv/app
+	encode zstd gzip
+	# Fichiers nommés avec leur empreinte : gardés un an par le navigateur
+	@empreinte path /assets/*
+	header @empreinte Cache-Control "public, max-age=31536000, immutable"
+	# Tout le reste (index.html, service worker…) : toujours revérifié
+	@autres not path /assets/*
+	header @autres Cache-Control "no-cache"
+	try_files {path} /index.html
+	file_server
+}
+
+app.{$DOMAINE} {
+	import securite
+	header Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=()"
+	# Tout vient de l'app elle-même (photos comprises, via /stockage)
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'"
+
+	handle /api/* {
+		reverse_proxy api:80
+	}
+	handle_path /powersync/* {
+		reverse_proxy powersync:8080 {
+			flush_interval -1
+		}
+	}
+	# Photos : transmises telles quelles au stockage Infomaniak (URL pré-signées par
+	# l'API, signées pour le stockage : l'en-tête Host doit être celui du stockage).
+	# Seulement le bucket des photos, en lecture et en envoi.
+	@photos {
+		path /stockage/{$S3_BUCKET_PHOTOS}/*
+		method GET HEAD PUT
+	}
+	handle @photos {
+		uri strip_prefix /stockage
+		reverse_proxy {$S3_ENDPOINT} {
+			header_up Host {http.reverse_proxy.upstream.host}
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Proto
+			header_up -X-Forwarded-Host
+		}
+	}
+	handle /stockage/* {
+		respond "Introuvable" 404
+	}
+	handle {
+		import fichiers_app
+	}
+}
+
+suivi.{$DOMAINE} {
+	import securite
+	header X-Robots-Tag "noindex, nofollow"
+	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; manifest-src 'self'"
+
+	# Seule la route publique du portail est accessible ici
+	handle /api/suivi/* {
+		reverse_proxy api:80
+	}
+	handle /api/* {
+		respond "Introuvable" 404
+	}
+	handle /powersync/* {
+		respond "Introuvable" 404
+	}
+	handle / {
+		redir https://app.{$DOMAINE} 302
+	}
+	handle {
+		import fichiers_app
+	}
+}
+
+api.{$DOMAINE} {
+	import securite
+	reverse_proxy api:80
+}
+
+sync.{$DOMAINE} {
+	import securite
+	reverse_proxy powersync:8080 {
+		flush_interval -1
+	}
+}

@@ -1,0 +1,89 @@
+METTRE À JOUR LE SERVEUR (nouvelle version de HoroManager)
+=========================================================
+
+Principe : on teste sur le PC, on envoie sur GitHub, le serveur récupère.
+Le serveur fait une sauvegarde chiffrée AVANT de toucher à la base.
+
+
+1. SUR LE PC : envoyer la nouvelle version                                 [PC]
+
+   Quand une étape est vérifiée sur le PC (docs/test-….txt tout bon) :
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+    git add .
+
+    git commit -m "description courte de la nouvelle version"
+
+    git push
+
+
+2. SUR LE SERVEUR : mettre en ligne                                        [PC puis SERVEUR]
+
+    ssh ubuntu@200.234.76.32
+
+    cd ~/horomanager
+
+    bash production/deploy.sh
+
+   Ce que fait le script, dans l'ordre :
+     1/6 note la version actuelle (pour le retour arrière)
+     2/6 récupère le code sur GitHub
+     3/6 construit les images (1 à 5 minutes)
+     4/6 SAUVEGARDE la base (si elle échoue, le script s'arrête sans rien changer)
+     5/6 applique les nouvelles migrations de la base
+     6/6 redémarre les services et vérifie que le site répond
+   Attendu à la fin : « Version … en ligne. »
+
+   Pendant le redémarrage (une dizaine de secondes), les postes passent hors-ligne
+   puis se resynchronisent seuls : rien n'est perdu. Préférer un moment calme
+   (midi, soir).
+
+
+3. EN CAS DE PROBLÈME : revenir à la version précédente                     [SERVEUR]
+
+    cd ~/horomanager
+
+    bash production/retour-arriere.sh
+
+   ou, pour une version précise (liste avec « git log --oneline -10 ») :
+
+    bash production/retour-arriere.sh 3f2a1c9
+
+   La base n'est pas remise en arrière : les migrations ne font qu'AJOUTER des
+   colonnes ou des tables, l'ancienne version fonctionne avec. Si des données
+   ont été abîmées, restaurer la sauvegarde faite par deploy.sh juste avant :
+   docs/sauvegarde-restauration.txt, partie 4.
+   La mise à jour suivante (deploy.sh) revient automatiquement à la dernière version.
+
+
+4. ENTRETIEN UNE FOIS PAR MOIS (10 minutes)                                [SERVEUR]
+
+   Les correctifs de sécurité d'Ubuntu s'installent seuls (étape B8). Une fois par
+   mois, mettre aussi à jour Docker et le reste :
+
+    sudo apt update
+
+    sudo apt -y upgrade
+
+   Si la dernière ligne parle de « restart required » ou si le fichier
+   /var/run/reboot-required existe :
+
+    sudo reboot
+
+   Puis vérifier :
+     - le rapport du lundi est bien arrivé par email ;
+     - l'espace disque :   df -h /
+     - les sauvegardes :   docker compose exec outils bash -c '. /outils/commun.sh; rclone lsl stockage:$SAUVEGARDE_BUCKET | tail -5'
+
+
+5. TOUS LES 3 MOIS : essai de restauration
+   docs/sauvegarde-restauration.txt, partie 3 (10 minutes).
+
+
+6. MONTER DE VERSION POWERSYNC, CADDY OU POSTGRESQL
+   Les versions sont figées dans docker-compose.prod.yml (lignes « image: »).
+   Les correctifs (ex. PowerSync 1.28.x) arrivent seuls à chaque deploy.sh.
+   Pour une nouvelle version (ex. PowerSync 1.29) : demander à Claude, qui vérifie
+   les notes de version, modifie le fichier sur le PC ; puis étapes 1 et 2.
+   PostgreSQL 16 -> 17 : opération à part (sauvegarde/restauration), jamais via deploy.sh.

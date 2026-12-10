@@ -1,0 +1,42 @@
+# =====================================================================
+# API HoroManager — image de PRODUCTION (docker-compose.prod.yml)
+# Apache + PHP 8.3, code et dépendances copiés dans l'image (rien n'est
+# monté depuis le disque, sauf le dossier des clés de signature /keys).
+# Construite depuis la racine du projet : docker compose build api
+# =====================================================================
+FROM php:8.3-apache
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libpq-dev unzip \
+ && docker-php-ext-install pdo_pgsql opcache \
+ && apt-mark manual libpq5 \
+ && apt-get purge -y --auto-remove libpq-dev \
+ && rm -rf /var/lib/apt/lists/* \
+ && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+ && a2enmod headers \
+ && a2disconf other-vhosts-access-log
+
+COPY production/php-production.ini "$PHP_INI_DIR/conf.d/zz-horomanager.ini"
+COPY production/apache-horomanager.conf /etc/apache2/sites-available/000-default.conf
+COPY production/apache-limites.conf /etc/apache2/conf-enabled/zz-horomanager-limites.conf
+
+WORKDIR /app
+
+# Dépendances PHP (sans les outils de test), installées avec le PHP de l'image
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY api/composer.json api/composer.lock* ./
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader \
+ && rm -rf /root/.composer
+
+COPY api/src/ src/
+COPY api/public/ public/
+COPY api/bin/ bin/
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
+ && rm /usr/local/bin/composer
+
+COPY production/api-demarrer.sh /usr/local/bin/api-demarrer
+RUN chmod +x /usr/local/bin/api-demarrer
+
+EXPOSE 80
+ENTRYPOINT ["api-demarrer"]
+CMD ["apache"]

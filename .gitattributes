@@ -5,3 +5,11 @@
 *.yaml  text eol=lf
 *.yml   text eol=lf
 Dockerfile text eol=lf
+# Production (étape D1)
+Caddyfile        text eol=lf
+crontab          text eol=lf
+*.Dockerfile     text eol=lf
+Dockerfile.*     text eol=lf
+*.conf           text eol=lf
+*.ini            text eol=lf
+.env.production.example text eol=lf

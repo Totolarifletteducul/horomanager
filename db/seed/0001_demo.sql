@@ -277,10 +277,12 @@ BEGIN
   END LOOP;
 END $$;
 
--- Une commande fournisseur envoyée (verres saphir en dessous du seuil)
+-- Une commande fournisseur envoyée (verres saphir en dessous du seuil).
+-- Créée en brouillon avec sa ligne, puis envoyée : depuis la migration 0016, les
+-- lignes d'une commande déjà envoyée ne s'ajoutent ni ne se modifient plus.
 WITH c AS (
   INSERT INTO commandes_fournisseurs (atelier_id, fournisseur_id, statut, envoyee_le)
-  VALUES ('11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000002', 'envoyee', now() - interval '2 days')
+  VALUES ('11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000002', 'brouillon', now() - interval '2 days')
   RETURNING id, atelier_id
 )
 INSERT INTO commande_lignes (atelier_id, commande_id, piece_id, reparation_id, quantite_commandee, prix_unitaire_centimes)
@@ -288,5 +290,8 @@ SELECT c.atelier_id, c.id, 'dddddddd-0000-4000-8000-000000000007',
        (SELECT id FROM reparations WHERE atelier_id = c.atelier_id AND statut = 'attente_pieces' ORDER BY date_reception LIMIT 1),
        3, 2500
   FROM c;
+UPDATE commandes_fournisseurs SET statut = 'envoyee'
+ WHERE atelier_id = '11111111-1111-4111-8111-111111111111'
+   AND fournisseur_id = 'cccccccc-0000-4000-8000-000000000002' AND statut = 'brouillon';
 
 COMMIT;

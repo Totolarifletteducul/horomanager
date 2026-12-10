@@ -14,17 +14,24 @@ use PHPMailer\PHPMailer\PHPMailer;
  */
 final class Courriel
 {
-    /** @var list<array{a: string, sujet: string, texte: string, repondre_a: ?string, pieces: list<array{nom: string, octets: int}>}> */
+    /** @var list<array{a: string, de_nom: string, sujet: string, texte: string, repondre_a: ?string, pieces: list<array{nom: string, octets: int}>}> */
     public static array $memoire = [];
 
     /**
+     * L'adresse d'expédition est toujours MAIL_FROM (la boîte du domaine, exigée par le
+     * serveur d'envoi) ; le nom affiché est celui de l'atelier quand il est connu
+     * ($repondreANom), sinon MAIL_FROM_NOM. Les réponses du client vont à l'atelier.
+     *
      * @param list<array{nom: string, contenu: string, type: string}> $pieces  pièces jointes (contenu binaire)
      */
     public static function envoyer(string $destinataire, string $sujet, string $texte, array $pieces = [], ?string $repondreA = null, ?string $repondreANom = null): void
     {
+        $nomExpediteur = ($repondreANom !== null && trim($repondreANom) !== '')
+            ? trim($repondreANom)
+            : Config::get('MAIL_FROM_NOM', 'HoroManager Pro');
         if (Config::get('MAIL_TRANSPORT', 'smtp') === 'memoire') {
             self::$memoire[] = [
-                'a' => $destinataire, 'sujet' => $sujet, 'texte' => $texte, 'repondre_a' => $repondreA,
+                'a' => $destinataire, 'de_nom' => $nomExpediteur, 'sujet' => $sujet, 'texte' => $texte, 'repondre_a' => $repondreA,
                 'pieces' => array_map(static fn (array $p) => ['nom' => $p['nom'], 'octets' => strlen($p['contenu'])], $pieces),
             ];
             return;
@@ -44,7 +51,7 @@ final class Courriel
             $mail->SMTPAuth = false;
             $mail->SMTPAutoTLS = false;
         }
-        $mail->setFrom(Config::get('MAIL_FROM', 'no-reply@horomanager.local'), Config::get('MAIL_FROM_NOM', 'HoroManager Pro'));
+        $mail->setFrom(Config::get('MAIL_FROM', 'no-reply@horomanager.local'), $nomExpediteur);
         $mail->addAddress($destinataire);
         if ($repondreA !== null && $repondreA !== '') {
             $mail->addReplyTo($repondreA, $repondreANom ?? '');

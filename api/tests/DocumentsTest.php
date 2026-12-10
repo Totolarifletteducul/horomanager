@@ -118,6 +118,7 @@ final class DocumentsTest extends TestApi
         $mail = Courriel::$memoire[0];
         $numero = $this->lireFacture($facture)['numero'];
         $this->assertSame('client.facture@exemple.ch', $mail['a']);
+        $this->assertSame('Atelier Démo Genève', $mail['de_nom'], 'le client voit le nom de l’atelier comme expéditeur');
         $this->assertStringContainsString($numero, $mail['sujet']);
         $this->assertSame("{$numero}.pdf", $mail['pieces'][0]['nom']);
         $this->assertNotNull($this->lireFacture($facture)['envoyee_le'], 'la date d’envoi est notée');

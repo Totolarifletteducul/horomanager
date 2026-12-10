@@ -1,0 +1,244 @@
+# =====================================================================
+# HoroManager Pro — PRODUCTION (VPS Infomaniak, Ubuntu LTS)
+#
+# Sur le serveur, le fichier .env contient COMPOSE_FILE=docker-compose.prod.yml :
+# toutes les commandes « docker compose … » utilisent donc CE fichier.
+#   Installation complète : docs/serveur-installation.txt
+#   Mise à jour           : bash production/deploy.sh
+#   État                  : docker compose ps
+#   Journaux              : docker compose logs -f api
+#
+# Seul Caddy (service « web ») est joignable depuis Internet, sur les ports 80
+# et 443. Les bases, l'API et PowerSync restent sur le réseau interne Docker.
+# Le développement continue d'utiliser docker-compose.yml (rien ne change).
+# =====================================================================
+name: horomanager
+
+# Journaux de chaque conteneur limités à 5 × 10 Mo (le disque ne se remplit pas)
+x-journaux: &journaux
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+
+  # Base principale : toutes les données des ateliers
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *journaux
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_replication_slots=10
+      - -c
+      - max_wal_senders=10
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - max_connections=60
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?manque dans .env}
+      POSTGRES_DB: horomanager
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?manque dans .env}
+      POWERSYNC_DB_PASSWORD: ${POWERSYNC_DB_PASSWORD:?manque dans .env}
+      PORTAIL_DB_PASSWORD: ${PORTAIL_DB_PASSWORD:?manque dans .env}
+      CHARGER_DEMO: "0"            # jamais de données de démo en production
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db:/db:ro
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d horomanager"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1g
+
+  # Base interne de PowerSync (son « carnet » de synchronisation, reconstructible)
+  powersync-storage:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *journaux
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40"]
+    environment:
+      POSTGRES_USER: powersync_storage
+      POSTGRES_PASSWORD: ${POWERSYNC_STORAGE_PASSWORD:?manque dans .env}
+      POSTGRES_DB: powersync_storage
+    volumes:
+      - pgstorage:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U powersync_storage -d powersync_storage"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 384m
+
+  # Service de synchronisation hors-ligne (version figée : changer ici pour monter)
+  powersync:
+    image: journeyapps/powersync-service:1.28
+    restart: unless-stopped
+    logging: *journaux
+    command: ["start", "-r", "unified"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      powersync-storage:
+        condition: service_healthy
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.yaml
+      NODE_OPTIONS: --max-old-space-size=700
+      PS_DATA_SOURCE_URI: postgresql://powersync_role:${POWERSYNC_DB_PASSWORD}@postgres:5432/horomanager
+      PS_STORAGE_URI: postgresql://powersync_storage:${POWERSYNC_STORAGE_PASSWORD}@powersync-storage:5432/powersync_storage
+      PS_JWKS_URL: http://api/api/.well-known/jwks.json
+    volumes:
+      - ./powersync:/config:ro
+    mem_limit: 1g
+
+  # API PHP servie par Apache (image construite depuis api/Dockerfile.prod)
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile.prod
+    image: horomanager-api:prod
+    restart: unless-stopped
+    logging: *journaux
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &env_api
+      APP_ENV: prod
+      APP_URL: https://app.${DOMAINE:?manque dans .env}
+      # App web (même adresse que l'API) + futures apps bureau (Tauri) et mobile (Capacitor)
+      CORS_ORIGINS: https://app.${DOMAINE},https://suivi.${DOMAINE},tauri://localhost,http://tauri.localhost,capacitor://localhost,https://localhost
+      TRUSTED_PROXY: "1"           # derrière Caddy : vraie adresse IP du visiteur
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: horomanager
+      DB_USER: horo_api
+      DB_PASSWORD: ${API_DB_PASSWORD}
+      PORTAIL_DB_PASSWORD: ${PORTAIL_DB_PASSWORD}
+      JWT_CLES_DOSSIER: /keys
+      # L'app web joint PowerSync à sa propre adresse (Caddy transmet /powersync)
+      POWERSYNC_URL_PUBLIQUE: https://app.${DOMAINE}/powersync
+      # Photos : Infomaniak Object Storage. L'app les envoie et les lit à sa propre
+      # adresse (https://app.DOMAINE/stockage/…) ; Caddy transmet au stockage.
+      # Les URL sont signées pour le stockage lui-même : aucun réglage CORS nécessaire.
+      S3_ENDPOINT: ${S3_ENDPOINT:?manque dans .env}
+      S3_ENDPOINT_PUBLIC: https://app.${DOMAINE}/stockage
+      S3_ENDPOINT_SIGNE: ${S3_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET_PHOTOS:-horomanager-photos}
+      S3_REGION: ${S3_REGION:?manque dans .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?manque dans .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?manque dans .env}
+      # Emails : SMTP Infomaniak ; l'expéditeur doit être la boîte authentifiée
+      SMTP_HOST: ${SMTP_HOST:-mail.infomaniak.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-ssl}
+      SMTP_USER: ${MAIL_ADRESSE:?manque dans .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?manque dans .env}
+      MAIL_FROM: ${MAIL_ADRESSE}
+      MAIL_FROM_NOM: ${MAIL_FROM_NOM:-HoroManager Pro}
+      URL_PORTAIL: https://suivi.${DOMAINE}/suivi
+    volumes:
+      - ./keys:/keys
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/api/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+
+  # Tâches planifiées : avis de statut et relances « montre prête » (toutes les 5 min)
+  taches:
+    image: horomanager-api:prod
+    restart: unless-stopped
+    logging: *journaux
+    user: "33:33"
+    command: ["sh", "-c", "while true; do php bin/taches.php; sleep 300; done"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment: *env_api
+    mem_limit: 256m
+
+  # Caddy : HTTPS automatique (Let's Encrypt), sert l'app et transmet à l'API / PowerSync
+  web:
+    build:
+      context: .
+      dockerfile: production/web.Dockerfile
+      args:
+        DOMAINE: ${DOMAINE}
+    image: horomanager-web:prod
+    restart: unless-stopped
+    logging: *journaux
+    depends_on:
+      api:
+        condition: service_healthy
+      powersync:
+        condition: service_started
+    environment:
+      DOMAINE: ${DOMAINE}
+      ACME_EMAIL: ${ALERTE_EMAIL:?manque dans .env}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_BUCKET_PHOTOS: ${S3_BUCKET_PHOTOS:-horomanager-photos}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data          # certificats HTTPS : à garder
+      - caddy_config:/config
+    mem_limit: 256m
+
+  # Outils : sauvegarde chiffrée chaque nuit, surveillance toutes les 5 min,
+  # nettoyage des photos orphelines chaque dimanche, rapport chaque lundi.
+  # Programme : production/outils/crontab. Journal : docker compose logs outils
+  outils:
+    build:
+      context: production/outils
+    image: horomanager-outils:prod
+    restart: unless-stopped
+    logging: *journaux
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: Europe/Zurich
+      DOMAINE: ${DOMAINE}
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: horomanager
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_REGION: ${S3_REGION}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET_PHOTOS: ${S3_BUCKET_PHOTOS:-horomanager-photos}
+      SAUVEGARDE_BUCKET: ${SAUVEGARDE_BUCKET:-horomanager-sauvegardes}
+      SAUVEGARDE_CLE_PUBLIQUE: ${SAUVEGARDE_CLE_PUBLIQUE:?manque dans .env}
+      SAUVEGARDE_JOURS: ${SAUVEGARDE_JOURS:-30}
+      SMTP_HOST: ${SMTP_HOST:-mail.infomaniak.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      MAIL_ADRESSE: ${MAIL_ADRESSE}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      ALERTE_EMAIL: ${ALERTE_EMAIL}
+      ALERTE_DISQUE_POURCENT: ${ALERTE_DISQUE_POURCENT:-80}
+      HEARTBEAT_URL: ${HEARTBEAT_URL:-}
+    volumes:
+      - ./:/projet:ro             # seulement pour mesurer le remplissage du disque
+      - outils_etat:/etat         # mémoire des alertes déjà envoyées
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  pgstorage:
+  caddy_data:
+  caddy_config:
+  outils_etat:

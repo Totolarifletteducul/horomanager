@@ -1,0 +1,116 @@
+CHECKLIST AVANT D'OUVRIR HOROMANAGER AUX CLIENTS (production)
+=============================================================
+
+À faire une fois l'installation terminée (docs/serveur-installation.txt).
+Cocher chaque ligne. Les commandes [SERVEUR] se tapent dans ~/horomanager.
+
+SECRETS ET COMPTES
+[ ] Le fichier .env est complet et lisible par toi seul        [SERVEUR]
+
+      grep -c __A_REMPLIR__ .env
+
+      stat -c %a .env
+
+    Attendu : 0 puis 600.
+[ ] Une copie de .env est dans ton gestionnaire de mots de passe.
+[ ] La clé privée des sauvegardes est sur le PC ET sur une clé USB rangée ailleurs.
+[ ] Aucun compte de démonstration en production                 [SERVEUR]
+
+      docker compose exec -T postgres psql -U postgres -d horomanager -Atc "SELECT email FROM utilisateurs"
+
+    Attendu : seulement tes vrais comptes, aucun « @demo.local ».
+[ ] Ton mot de passe de connexion fait au moins 12 caractères et n'est utilisé nulle part ailleurs.
+
+HTTPS ET EN-TÊTES DE SÉCURITÉ
+[ ] Chrome : cadenas sur https://app.horomanager.com et https://suivi.horomanager.com/suivi/…
+[ ] L'adresse sans « s » redirige vers HTTPS                       [SERVEUR]
+
+      curl -sI http://app.horomanager.com | head -3
+
+    Attendu : « 308 Permanent Redirect » et « Location: https://app.horomanager.com/ ».
+[ ] En-têtes de sécurité présents                                   [SERVEUR]
+
+      curl -sI https://app.horomanager.com | grep -i -E "strict-transport|content-security|x-frame|x-content-type"
+
+    Attendu : 4 lignes.
+[ ] Le portail n'est pas indexé par les moteurs de recherche          [SERVEUR]
+
+      curl -sI https://suivi.horomanager.com/suivi/x | grep -i x-robots
+
+    Attendu : « noindex, nofollow ».
+
+PORTS ET ACCÈS
+[ ] Seuls 80 et 443 répondent depuis Internet                        [PC]
+
+      Test-NetConnection 200.234.76.32 -Port 443
+
+      Test-NetConnection 200.234.76.32 -Port 5432
+
+      Test-NetConnection 200.234.76.32 -Port 8080
+
+    Attendu : « TcpTestSucceeded : True » pour 443, « False » pour 5432 et 8080
+    (5432 = base de données, 8080 = PowerSync : jamais joignables directement).
+[ ] Le portail ne donne accès à rien d'autre                          [SERVEUR]
+
+      curl -s -o /dev/null -w "%{http_code}\n" -X POST https://suivi.horomanager.com/api/auth/login
+
+    Attendu : 404.
+[ ] L'API refuse un site étranger (CORS)                              [SERVEUR]
+
+      curl -s -i -X OPTIONS -H "Origin: https://site-pirate.example" -H "Access-Control-Request-Method: POST" https://app.horomanager.com/api/auth/login | grep -i access-control-allow-origin
+
+    Attendu : aucune ligne.
+
+      curl -s -i -X OPTIONS -H "Origin: https://app.horomanager.com" -H "Access-Control-Request-Method: POST" https://app.horomanager.com/api/auth/login | grep -i access-control-allow-origin
+
+    Attendu : « Access-Control-Allow-Origin: https://app.horomanager.com ».
+[ ] Le stockage des photos n'est pas public                           [SERVEUR]
+
+      curl -s -o /dev/null -w "%{http_code}\n" https://app.horomanager.com/stockage/horomanager-photos/essai.jpg
+
+    Attendu : 403 ou 404, jamais 200 (sans la signature donnée par l'API, le
+    stockage ne montre rien).
+
+TESTS DE SÉCURITÉ REFAITS EN PRODUCTION
+[ ] Les 12 tests de la base                                            [SERVEUR]
+
+      bash production/tester-securite.sh
+
+    Attendu : 12 lignes « OK … », aucune « ÉCHEC ».
+    (Ils tournent sur une copie jetable de la structure de production, avec les
+    ateliers de démonstration : la vraie base n'est pas touchée.)
+[ ] Test S5 de l'étape A4 (cloisonnement entre ateliers) :
+    créer un 2e atelier de test     bash production/creer-atelier.sh
+    (ex. « Atelier Test Annecy », un autre email), s'y connecter dans une
+    fenêtre de navigation privée : AUCUNE donnée de ton atelier ne doit apparaître
+    (clients, réparations, recherche Ctrl+K). Puis demander à Claude comment
+    supprimer cet atelier de test proprement.
+
+EMAILS
+[ ] Email de test reçu (pas dans les indésirables)                     [SERVEUR]
+
+      docker compose exec outils /outils/test-email.sh
+
+[ ] Manager Infomaniak > Domaines > horomanager.com > Zone DNS : présence des
+    lignes anti-usurpation SPF (TXT « v=spf1 … »), DKIM (TXT « …._domainkey ») et
+    DMARC (TXT « _dmarc »). Le Service Mail les ajoute en général ; s'il en manque,
+    envoyer une capture à Claude.
+[ ] Envoyer un devis de test à ta propre adresse : l'expéditeur affiché est le nom
+    de l'atelier, et « Répondre » vise l'email de l'atelier.
+
+SAUVEGARDES ET SURVEILLANCE
+[ ] Une sauvegarde manuelle réussit                                     [SERVEUR]
+
+      docker compose exec outils /outils/sauvegarde.sh
+
+[ ] L'essai de restauration affiche « ESSAI RÉUSSI » (docs/sauvegarde-restauration.txt, partie 3).
+[ ] Le lendemain matin : une sauvegarde de 02h30 apparaît dans la liste.
+[ ] Le premier lundi : le rapport de la semaine arrive par email.
+
+FONCTIONNEMENT
+[ ] Deux postes (PC + téléphone ou tablette) : une modification sur l'un apparaît
+    sur l'autre en quelques secondes.
+[ ] Hors-ligne : couper le Wi-Fi du PC, créer une réparation, remettre le Wi-Fi ->
+    elle arrive sur l'autre poste et reçoit son numéro définitif.
+[ ] Photo prise au téléphone (4G) -> visible sur le PC.
+[ ] QR code du bon de dépôt scanné en 4G -> page de suivi.
