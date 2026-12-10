@@ -1,0 +1,81 @@
+TESTER L'ÉTAPE B9 (PORTAIL CLIENT, RELANCES, AVIS PAR EMAIL)
+============================================================
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+1. METTRE LA BASE À JOUR (migration 0019 : emails et relances)
+--------------------------------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0019_emails_relances.sql » puis « Migrations a jour. »
+
+2. DÉMARRER LE NOUVEAU CONTENEUR « taches » ET REDÉMARRER LE RESTE
+------------------------------------------------------------------
+    docker compose up -d
+    docker compose restart api powersync
+
+Vérifier qu'il tourne (il doit apparaître « Up ») :
+
+    docker compose ps taches
+
+3. TESTS DE L'API (43 tests)
+----------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu : « OK (43 tests, … ) ».
+
+Recharger la page de l'app dans Chrome (Ctrl+Maj+R).
+
+
+4. PORTAIL CLIENT
+-----------------
+[ ] Ouvrir une réparation -> Résumé -> « Suivi en ligne pour le client » ->
+    « Ouvrir » : la page publique s'affiche (marque, modèle, statut, frise
+    des étapes avec dates, date prévue, devis, mesures après, atelier).
+[ ] Le nom et le téléphone du client n'y figurent PAS.
+[ ] Ouvrir le même lien dans une fenêtre de navigation privée (pas connecté) :
+    la page s'affiche quand même.
+[ ] Scanner le QR d'un bon de dépôt avec un téléphone sur le même Wi-Fi :
+    il ouvre localhost… -> normal en développement (le téléphone ne connaît
+    pas « localhost »). En production, ce sera suivi.[votre domaine].
+[ ] « Nouveau lien » -> « Remplacer le lien » -> l'ancien lien affiche
+    « Ce lien n'est plus valable ».
+
+5. AVIS AUTOMATIQUES (compte proprio@demo.local)
+------------------------------------------------
+[ ] Paramètres -> « Emails aux clients » : cocher « Avis automatiques »,
+    laisser les relances « 7, 30, 90 » -> Enregistrer.
+[ ] Sur une réparation dont le client a un email : passer le statut à
+    « Prête » (contrôle qualité).
+[ ] Dans les 5 minutes (ou tout de suite avec la commande ci-dessous),
+    l'email « Votre montre est prête » arrive dans Mailpit
+    (http://localhost:8025), avec le lien de suivi :
+
+        docker compose exec api php bin/taches.php
+
+[ ] Relancer la commande : pas de 2e email.
+[ ] Client en allemand (fiche client -> langue « de ») : l'email est en allemand.
+[ ] Marquer un devis « envoyé » -> email « Votre devis est prêt ».
+
+6. RELANCES « MONTRE PRÊTE NON RETIRÉE »
+---------------------------------------
+Les relances partent 7, 30 et 90 jours après le passage à « Prête », et
+seulement si la fiche client a « accepte les relances » coché.
+Le test automatique (étape 3) a déjà vérifié : rien avant 7 jours, une
+seule relance à J+7 même si la tâche repasse, la 2e à J+30, aucune sans
+consentement. Sur le dossier, « Relances de retrait : 1 (dernière le …) ».
+
+7. JOURNAL DES ENVOIS
+---------------------
+    docker compose logs --tail 20 taches
+
+Chaque passage qui envoie quelque chose écrit une ligne
+« avis=1 relances=0 erreurs=0 ».
+
+Si tout est coché :
+
+    git add .
+    git commit -m "B9 portail relances emails"

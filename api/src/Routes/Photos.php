@@ -31,7 +31,9 @@ final class Photos
     }
 
     /**
-     * POST /api/photos/presign  {"reparation_id", "taille_octets", "type": "image/jpeg"}
+     * POST /api/photos/presign  {"reparation_id", "taille_octets", "type": "image/jpeg", "photo_id"?}
+     * photo_id (étape B7) : l'app crée la photo hors-ligne avec sa clé
+     * « atelier/réparation/photo_id.jpg » ; l'adresse d'envoi vise cette clé.
      * -> {"cle", "upload_url", "methode": "PUT", "entetes": {...}, "lecture_url", "expire_dans"}
      */
     private static function presign(Request $requete, Response $reponse): Response
@@ -62,7 +64,8 @@ final class Photos
             throw ApiErreur::introuvable('Réparation introuvable dans votre atelier (pas encore synchronisée ?).');
         }
 
-        $cle = "{$s['atelier_id']}/{$reparationId}/" . Http::nouvelUuid() . '.' . self::TYPES[$type];
+        $photoId = isset($corps['photo_id']) ? Http::uuid($corps['photo_id'], 'photo_id') : Http::nouvelUuid();
+        $cle = "{$s['atelier_id']}/{$reparationId}/{$photoId}." . self::TYPES[$type];
         $entetes = ['Content-Type' => $type, 'Content-Length' => (string) $taille];
         $s3 = S3::depuisConfig();
         return Http::json($reponse, [

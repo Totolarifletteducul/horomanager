@@ -23,6 +23,7 @@ declare module 'vue-router' {
 
 export const routes: RouteRecordRaw[] = [
   { path: '/connexion', name: 'connexion', component: () => import('./pages/PageConnexion.vue'), meta: { public: true } },
+  { path: '/suivi/:jeton', name: 'suivi', component: () => import('./pages/PagePortail.vue'), props: true, meta: { public: true } },
   { path: '/', name: 'tableau-de-bord', component: () => import('./pages/PageTableauDeBord.vue'),
     meta: { titre: 'menu.tableauDeBord', icone: LayoutDashboard, menu: true } },
   { path: '/reparations', name: 'reparations', component: () => import('./pages/PageReparations.vue'),

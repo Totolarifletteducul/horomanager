@@ -56,7 +56,7 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
 - Montants en centimes (entiers) + code devise (CHF, EUR). Prix unitaires HT.
 
 ## Base de données (déjà en place — voir docs/base-de-donnees.txt)
-- Migrations dans db/migrations (0001 à 0016), appliquées par db/migrer.sh.
+- Migrations dans db/migrations (0001 à 0019), appliquées par db/migrer.sh.
 - Rôles : horo_api (l'API, soumis à la RLS), powersync_role (réplication),
   portail_role (page publique, aucune table, seulement portail_suivi()).
 - L'API pose le contexte à chaque transaction : app.atelier_id et app.membre_id
@@ -168,6 +168,42 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
           avant : la base réserve à la réception). Bon de commande PDF + email au
           fournisseur (route documents, type commande). Valeur du stock : propriétaire.
           Hors-ligne : la réception est notée, le stock bouge à la synchronisation.
-- [ ] B6 … B9
-- [ ] C1  [ ] C2  [ ] C3
+- [x] B6  Mesures de réglage : écrit le 10.12.2026 (85 tests Vitest, 40 PHPUnit, build OK) —
+          à vérifier sur le PC (docs/test-B6.txt). Calculs, tolérances, import CSV :
+          app/src/mesures.ts ; écritures : app/src/actionsMesures.ts (une ligne par
+          moment/position, la plus récente fait foi). Grille clavier (Tab), courbe
+          Chart.js 4 double axe (components/mesures/CourbeMesures.vue). Migration 0017 :
+          ateliers.profils_tolerance (JSON, NULL = profils par défaut standard /
+          chronomètre / vintage) et reparations.profil_tolerance. Bon de restitution
+          (impression, ?quoi=restitution) avec mesures après, étanchéité, garantie.
+          Portail : mesures après déjà fournies par portail_suivi() (0010).
+- [x] B7  Photos : écrit le 10.12.2026 (89 tests Vitest, 41 PHPUnit, build OK ; file de
+          photos essayée dans Chrome : compression 4000 px -> 2000 px, envoi, état « envoyé »)
+          — vérifié sur le PC le 10.12.2026 (docs/test-B7.txt). File : AttachmentQueue du SDK
+          PowerSync web (alpha, isolée dans app/src/photos/file.ts) + IndexedDB ;
+          photos des réparations en cours gardées sur chaque poste, les autres lues en
+          ligne. Clé calculée hors-ligne « atelier/réparation/photo.jpg » (presign
+          accepte photo_id). Compression canvas 2000 px JPEG 80 % (EXIF/GPS supprimés).
+          Migration 0018 : comptoir ne retire pas une photo « reception » ; clé
+          cohérente avec l'atelier. Dev : photos envoyées à http://localhost:5173/horomanager-photos/…
+          (S3_ENDPOINT_PUBLIC), proxy Vite vers RustFS sans changer Host (signé) : pas de CORS.
+          En production : CORS du bucket Infomaniak à régler (D1) ; fichiers des
+          photos supprimées restent dans le stockage (nettoyage à prévoir en D1).
+- [x] B8  Tableau de bord : écrit le 10.12.2026 (97 tests Vitest, build OK) — à vérifier
+          sur le PC (docs/test-B8.txt). Calculs : app/src/tableauDeBord.ts (délai moyen,
+          acceptation, charge par horloger, vendu/réel au prorata, fréquents, ZIP).
+          Chiffres du mois et vendu/réel : propriétaire seulement. Recherche Ctrl+K :
+          pièces ajoutées (référence, désignation, calibre). Export complet ZIP (un CSV
+          par table + donnees.json) : app/src/exportDonnees.ts, propriétaire.
+- [x] B9  Portail, relances, avis : écrit le 10.12.2026 (97 tests Vitest, 43 PHPUnit, build OK ;
+          portail affiché dans Chrome au format téléphone) — à vérifier sur le PC
+          (docs/test-B9.txt). Portail : /suivi/:jeton (PagePortail.vue, public, noindex) ;
+          « Nouveau lien » sur le dossier remplace public_token. Conteneur « taches »
+          (api/bin/taches.php toutes les 5 min, Horo\Taches) : avis « devis prêt » /
+          « montre prête » (file emails_file remplie par triggers si
+          ateliers.emails_statut) ; relances J+7/30/90 (ateliers.relances_jours) si
+          consentement_relances, nb_relances augmenté dans la transaction de l'envoi.
+          Modèles fr/de/it/en : api/src/Modeles.php. Migration 0019. URL_PORTAIL (compose).
+- [-] C1  Migration Firebase : abandonnée le 10.12.2026 (Benjamin repart de zéro).
+- [ ] C2  [ ] C3
 - [ ] D1  [ ] D2

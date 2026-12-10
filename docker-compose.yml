@@ -107,7 +107,10 @@ services:
       JWT_CLES_DOSSIER: /keys
       POWERSYNC_URL_PUBLIQUE: ${POWERSYNC_URL_PUBLIQUE:-http://localhost:8080}
       S3_ENDPOINT: http://rustfs:9000
-      S3_ENDPOINT_PUBLIC: ${S3_ENDPOINT_PUBLIC:-http://localhost:9000}
+      # En développement, l'app envoie les photos à sa propre adresse : Vite
+      # les transmet au stockage (app/vite.config.ts). Pas de souci de CORS ni
+      # de port bloqué. En production : adresse du stockage Infomaniak (D1).
+      S3_ENDPOINT_PUBLIC: ${S3_ENDPOINT_PUBLIC:-http://localhost:5173}
       S3_BUCKET: ${S3_BUCKET:-horomanager-photos}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
@@ -115,6 +118,7 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       MAIL_FROM: ${MAIL_FROM:-no-reply@horomanager.local}
+      URL_PORTAIL: ${URL_PORTAIL:-http://localhost:5173/suivi}
     volumes:
       - ./api:/app
       - ./keys:/keys
@@ -122,6 +126,36 @@ services:
       - "127.0.0.1:8000:8000"
 
   # Stockage des photos, compatible S3 (remplace MinIO, abandonné).
+  # Tâches planifiées : avis de statut et relances « montre prête » (étape B9).
+  # Même code que l'API ; tourne toutes les 5 minutes. Journal :
+  #   docker compose logs taches
+  taches:
+    build: ./api
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - >-
+        until [ -f vendor/autoload.php ]; do sleep 5; done;
+        while true; do php bin/taches.php; sleep 300; done
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: horomanager
+      DB_USER: horo_api
+      DB_PASSWORD: ${API_DB_PASSWORD}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      MAIL_FROM: ${MAIL_FROM:-no-reply@horomanager.local}
+      URL_PORTAIL: ${URL_PORTAIL:-http://localhost:5173/suivi}
+    volumes:
+      - ./api:/app
+
   # RustFS 1.0 : open source (Apache 2.0), un seul conteneur, même protocole
   # qu'Infomaniak Object Storage utilisé en production.
   # Console web : http://localhost:9001 (identifiants S3_ACCESS_KEY / S3_SECRET_KEY)
@@ -138,6 +172,9 @@ services:
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+      # L'app envoie et lit les photos directement (adresses pré-signées) :
+      # le navigateur exige que le stockage autorise l'adresse de l'app (CORS).
+      RUSTFS_CORS_ALLOWED_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173}
     volumes:
       - s3data:/data
     ports:

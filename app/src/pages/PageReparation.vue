@@ -7,13 +7,17 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BadgesAlertes from '../components/reparations/BadgesAlertes.vue'
 import OngletFacturation from '../components/facturation/OngletFacturation.vue'
+import OngletMesures from '../components/mesures/OngletMesures.vue'
+import OngletPhotos from '../components/photos/OngletPhotos.vue'
 import Chronometre from '../components/reparations/Chronometre.vue'
 import ModaleStatut from '../components/reparations/ModaleStatut.vue'
 import PiecesReparation from '../components/reparations/PiecesReparation.vue'
 import BadgeStatut from '../components/ui/BadgeStatut.vue'
 import Bouton from '../components/ui/Bouton.vue'
 import { notifier } from '../composables/notifications'
+import { urlPortail } from '../config'
 import { modifier } from '../donnees'
+import { db } from '../powersync/db'
 import { formaterDate, formaterMontant, lireMontant } from '../format'
 import { t } from '../i18n'
 import { alertes, controleValide, lireEtat, POINTS_CONTROLE, STATUTS_TERMINES, type EtatReception } from '../reparations'
@@ -28,11 +32,12 @@ const params = computed(() => [props.id])
 type Dossier = LigneReparation & {
   diagnostic: string | null; etat_reception: string | null; controle_qualite: string | null
   reparation_origine_id: string | null; fin_garantie: string | null; date_rendue: string | null
-  client_id: string; montre_id: string; telephone: string | null
+  client_id: string; montre_id: string; telephone: string | null; profil_tolerance: string | null
+  nb_relances: number | null; relance_envoyee_le: string | null
 }
 const { data: lignes, isLoading } = useQuery<Dossier>(
   `SELECT x.*, r.diagnostic, r.etat_reception, r.controle_qualite, r.reparation_origine_id, r.fin_garantie,
-          r.date_rendue, r.client_id, r.montre_id, c.telephone
+          r.date_rendue, r.client_id, r.montre_id, r.profil_tolerance, r.nb_relances, r.relance_envoyee_le, c.telephone
      FROM (${SQL_REPARATIONS}) x JOIN reparations r ON r.id = x.id LEFT JOIN clients c ON c.id = r.client_id
     WHERE x.id = ?`, params)
 const r = computed(() => lignes.value[0] ?? null)
@@ -82,6 +87,22 @@ async function enregistrer() {
   notifier('succes', n ? t('reparations.enregistre') : t('reparations.rienAModifier'))
 }
 
+// ----- Lien de suivi en ligne (QR du bon de dépôt) ---------------------------------
+const lienSuivi = computed(() => (r.value?.public_token ? urlPortail(r.value.public_token) : null))
+const confirmerNouveauLien = ref(false)
+async function copierLien() {
+  if (!lienSuivi.value) return
+  try { await navigator.clipboard.writeText(lienSuivi.value); notifier('succes', t('portail.lienCopie')) } catch { notifier('erreur', lienSuivi.value) }
+}
+async function nouveauLien() {
+  const v = r.value
+  if (!v) return
+  const { id } = await db.get<{ id: string }>('SELECT uuid() AS id')
+  await db.execute('UPDATE reparations SET public_token = ?, updated_at = ? WHERE id = ?', [id, new Date().toISOString(), v.id])
+  confirmerNouveauLien.value = false
+  notifier('succes', t('portail.lienRegenere'))
+}
+
 const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'bracelet_abime', 'couronne_abimee', 'fonctionne', 'etancheite_annoncee', 'ecrin', 'papiers']
 </script>
 
@@ -99,6 +120,7 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
       </div>
       <div class="actions">
         <Bouton variante="secondaire" @click="router.push(`/reparations/${r.id}/bon`)"><Printer :size="18" aria-hidden="true" />{{ t('impression.imprimer') }}</Bouton>
+        <Bouton v-if="['prete', 'rendue'].includes(r.statut)" variante="secondaire" @click="router.push({ path: `/reparations/${r.id}/bon`, query: { quoi: 'restitution' } })"><Printer :size="18" aria-hidden="true" />{{ t('impression.restitution') }}</Bouton>
         <Bouton v-if="role !== 'comptoir' || r.statut === 'prete'" :desactive="r.statut === 'annulee'" @click="modaleStatut = true">
           <RefreshCw :size="18" aria-hidden="true" />{{ t('reparations.changerStatut') }}
         </Bouton>
@@ -131,7 +153,20 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
           <dt v-if="r.date_rendue">{{ t('reparations.rendueLe') }}</dt><dd v-if="r.date_rendue">{{ formaterDate(r.date_rendue) }}</dd>
           <dt v-if="r.fin_garantie">{{ t('reparations.finGarantie') }}</dt><dd v-if="r.fin_garantie">{{ formaterDate(r.fin_garantie) }}</dd>
           <dt>{{ t('clients.telephone') }}</dt><dd>{{ r.telephone ?? '—' }}</dd>
+          <template v-if="r.nb_relances"><dt>{{ t('portail.relances') }}</dt><dd>{{ t('portail.relancesDetail', { n: r.nb_relances, date: formaterDate(r.relance_envoyee_le) }) }}</dd></template>
         </dl>
+        <div v-if="lienSuivi" class="suivi-en-ligne">
+          <strong>{{ t('portail.lienSuivi') }}</strong>
+          <div class="boutons-suivi">
+            <a :href="lienSuivi" target="_blank" rel="noopener">{{ t('portail.ouvrir') }}</a>
+            <Bouton variante="discret" @click="copierLien">{{ t('portail.copier') }}</Bouton>
+            <Bouton v-if="!confirmerNouveauLien" variante="discret" @click="confirmerNouveauLien = true">{{ t('portail.nouveauLien') }}</Bouton>
+            <template v-else>
+              <span class="aide">{{ t('portail.nouveauLienAide') }}</span>
+              <Bouton variante="danger" @click="nouveauLien">{{ t('portail.confirmerNouveauLien') }}</Bouton>
+            </template>
+          </div>
+        </div>
         <Bouton v-if="peutModifier" @click="enregistrer">{{ t('commun.enregistrer') }}</Bouton>
       </div>
       <div class="carte">
@@ -169,6 +204,14 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
       <OngletFacturation :reparation-id="r.id" :client-id="r.client_id" :statut-reparation="r.statut" />
     </section>
 
+    <section v-else-if="onglet === 'mesures'" class="carte">
+      <OngletMesures :reparation-id="r.id" :profil="r.profil_tolerance" :terminee="terminee" />
+    </section>
+
+    <section v-else-if="onglet === 'photos'" class="carte">
+      <OngletPhotos :reparation-id="r.id" :statut="r.statut" />
+    </section>
+
     <section v-else-if="onglet === 'travaux'" class="carte">
       <Chronometre :reparation-id="r.id" />
     </section>
@@ -190,7 +233,7 @@ const CASES: (keyof EtatReception)[] = ['rayures_boite', 'rayures_verre', 'brace
     </section>
 
     <section v-else class="carte a-venir">
-      <p>{{ t('commun.aVenir', { etape: { mesures: 'B6', photos: 'B7' }[onglet] ?? '' }) }}</p>
+      <p>{{ t('commun.aVenir', { etape: { photos: 'B7' }[onglet] ?? '' }) }}</p>
     </section>
 
     <ModaleStatut v-model:ouverte="modaleStatut" :reparation-id="r.id" :statut-actuel="r.statut" :controle="r.controle_qualite" />
@@ -223,4 +266,6 @@ input, select, textarea { min-height: var(--tactile); padding: 0.4rem 0.7rem; bo
 .historique li { display: grid; grid-template-columns: 9rem 1fr; gap: 0.2rem 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--bord); }
 .historique .texte, .historique small { grid-column: 2; }
 .a-venir { opacity: 0.8; }
+.suivi-en-ligne { display: flex; flex-direction: column; gap: 0.3rem; padding-top: 0.5rem; border-top: 1px solid var(--bord); }
+.boutons-suivi { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 </style>

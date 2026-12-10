@@ -6,7 +6,7 @@
 // Types SQLite : text (uuid, dates, json, texte), integer (entiers, booléens 0/1),
 // real (décimaux). La colonne « id » est implicite.
 // =====================================================================
-import { column, Schema, Table } from '@powersync/web'
+import { AttachmentTable, column, Schema, Table } from '@powersync/web'
 
 const ateliers = new Table({
   nom: column.text,
@@ -35,6 +35,10 @@ const ateliers = new Table({
   taux_horaire_centimes: column.integer,
   delai_paiement_jours: column.integer,
   validite_devis_jours: column.integer,
+  profils_tolerance: column.text,
+  relances_actives: column.integer,
+  relances_jours: column.text,
+  emails_statut: column.integer,
   created_at: column.text,
   updated_at: column.text,
 })
@@ -343,6 +347,7 @@ const reparations = new Table({
   controle_qualite: column.text,
   public_token: column.text,
   commentaire_statut: column.text,
+  profil_tolerance: column.text,
   relance_envoyee_le: column.text,
   nb_relances: column.integer,
   legacy_id: column.text,
@@ -374,7 +379,11 @@ const tests_etancheite = new Table({
   updated_at: column.text,
 })
 
+// Table locale de la file des photos (PowerSync : envoi / téléchargement des fichiers)
+const attachments = new AttachmentTable()
+
 export const AppSchema = new Schema({
+  attachments,
   ateliers,
   avoir_lignes,
   avoirs,

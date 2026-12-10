@@ -194,3 +194,11 @@ export async function envoyerDocument(type: 'devis' | 'facture' | 'avoir' | 'com
   if (!reponse.ok) throw await lireErreur(reponse)
   return ((await reponse.json()) as { envoye_a: string }).envoye_a
 }
+
+/** Portail client (public, sans connexion) : null si le lien est inconnu ou expiré. */
+export async function suiviPublic(jeton: string): Promise<Record<string, unknown> | null> {
+  const r = await fetch(`/api/suivi/${encodeURIComponent(jeton)}`)
+  if (r.status === 404 || r.status === 400) return null
+  if (!r.ok) throw new ErreurApi(r.status, 'suivi', 'Suivi indisponible')
+  return (await r.json()) as Record<string, unknown>
+}

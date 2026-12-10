@@ -57,12 +57,13 @@
     "refusTexte": "{table} : {message}"
   },
   "recherche": {
-    "placeholder": "Rechercher une réparation, un client, une montre…",
+    "placeholder": "Réparation, client, téléphone, n° de série, référence de pièce…",
     "raccourci": "Ctrl+K",
     "reparations": "Réparations",
     "clients": "Clients",
     "montres": "Montres",
-    "minimum": "Tapez au moins 2 caractères."
+    "minimum": "Tapez au moins 2 caractères.",
+    "pieces": "Pièces"
   },
   "theme": {
     "clair": "Mode clair",
@@ -136,7 +137,35 @@
     "enCours": "Réparations en cours",
     "pretes": "Prêtes à rendre",
     "clients": "Clients",
-    "montres": "Montres"
+    "montres": "Montres",
+    "aLAtelier": "Montres à l'atelier",
+    "delaiMoyen": "Jours en moyenne de la réception à la restitution (30 derniers jours)",
+    "aFaire": "À faire aujourd'hui",
+    "piecesACommander": "{n} pièce(s) à commander",
+    "devisARelancer": "Devis à relancer",
+    "appeler": "Appeler {client} (prête depuis {jours} j)",
+    "promiseLe": "promise le {date}",
+    "rienAFaire": "Rien d'urgent. Bonne journée à l'établi !",
+    "pretesNonRetirees": "Prêtes, pas encore retirées",
+    "depuisJours": "depuis {n} j",
+    "aucunePrete": "Aucune montre en attente de retrait.",
+    "charge": "Charge par horloger",
+    "heuresRestantes": "Heures restantes",
+    "chargeAide": "Heures restantes = temps des prestations des devis − temps déjà chronométré (1 h par réparation sans devis).",
+    "frequents": "Les plus fréquentes (12 derniers mois)",
+    "chiffres": "Chiffres du mois ({mois})",
+    "ca": "Chiffre d'affaires TTC (avoirs déduits)",
+    "nbFactures": "Factures émises",
+    "panier": "Panier moyen",
+    "acceptation": "Devis acceptés (90 derniers jours)",
+    "venduReel": "Temps vendu / temps réel par prestation (6 mois)",
+    "nb": "Nb",
+    "vendu": "Vendu",
+    "reel": "Réel",
+    "ecart": "Écart",
+    "venduReelVide": "Apparaît quand des factures contiennent des prestations avec un temps standard, et que le chrono a été utilisé.",
+    "export": "Exporter toutes les données",
+    "exportFait": "Export prêt : {n} lignes (un CSV par table + JSON complet)."
   },
   "clients": {
     "client": "Client",
@@ -351,7 +380,15 @@
     "garantie": "Sous garantie",
     "suiviEnLigne": "Suivez votre réparation",
     "conditionsAcceptees": "Conditions acceptées — signature :",
-    "conditionsDefaut": "Un devis est établi avant toute intervention non prévue. Les montres non retirées 6 mois après l'avis de fin de travaux peuvent être facturées en frais de garde. L'atelier n'est pas responsable des défauts cachés constatés à l'ouverture."
+    "conditionsDefaut": "Un devis est établi avant toute intervention non prévue. Les montres non retirées 6 mois après l'avis de fin de travaux peuvent être facturées en frais de garde. L'atelier n'est pas responsable des défauts cachés constatés à l'ouverture.",
+    "restitution": "Bon de restitution",
+    "travaux": "Travaux effectués",
+    "mesuresApres": "Mesures après réparation",
+    "etancheiteResultat": "{bar} bar — {resultat} ({date})",
+    "garantieTitre": "Garantie",
+    "garantieJusquAu": "Garantie jusqu'au {date}.",
+    "garantieMois": "Garantie {n} mois à partir de la restitution.",
+    "recuEnBonEtat": "Montre récupérée en bon état — signature :"
   },
   "documents": {
     "devis": "Devis",
@@ -519,7 +556,28 @@
     "mentions": "Mentions en bas des documents",
     "mentionsAide": "Ex. : garantie, conditions de paiement, coordonnées bancaires",
     "valeursInvalides": "Une valeur est invalide.",
-    "reserveProprio": "Seul le propriétaire peut modifier ces réglages."
+    "reserveProprio": "Seul le propriétaire peut modifier ces réglages.",
+    "tolerances": "Tolérances des mesures de réglage",
+    "tolerancesAide": "Valeurs qui colorent les mesures en vert (dans la tolérance) ou en rouge. Le profil se choisit sur chaque réparation.",
+    "valeursParDefaut": "Revenir aux valeurs par défaut",
+    "toleranceInvalide": "Profil « {profil} » : une valeur est invalide (ou minimum > maximum).",
+    "tol": {
+      "moyenne_min": "Marche moyenne min (s/j)",
+      "moyenne_max": "Marche moyenne max (s/j)",
+      "ecart_max": "Écart max entre positions (s/j)",
+      "marche_position_min": "Marche par position min (s/j)",
+      "marche_position_max": "Marche par position max (s/j)",
+      "amplitude_min_plat": "Amplitude min à plat (°)",
+      "amplitude_min_pendu": "Amplitude min pendue (°)",
+      "chute_max": "Chute max plat → pendu (°)",
+      "repere_max": "Défaut de repère max (ms)"
+    },
+    "emails": "Emails aux clients",
+    "emailsStatut": "Avis automatiques « devis prêt » et « montre prête »",
+    "relancesActives": "Relances « montre prête non retirée » (clients qui ont donné leur accord)",
+    "relancesJours": "Relancer après (jours, séparés par des virgules)",
+    "emailsAide": "Les emails partent toutes les 5 minutes, dans la langue du client, avec le lien de suivi. Une relance n'est jamais envoyée deux fois.",
+    "relancesInvalides": "Indiquez de 1 à 6 nombres de jours, ex. 7, 30, 90."
   },
   "stock": {
     "calibres": "Calibres compatibles",
@@ -622,5 +680,116 @@
     "nomObligatoire": "Le nom est obligatoire.",
     "emailInvalide": "L'email n'est pas valide.",
     "emailAide": "Adresse pour les commandes"
+  },
+  "mesures": {
+    "position": "Position",
+    "marche": "Marche s/j",
+    "amplitude": "Amplitude °",
+    "repere": "Repère ms",
+    "moments": {
+      "avant": "Avant réparation",
+      "apres": "Après réparation"
+    },
+    "positions": {
+      "CH": "Cadran en haut",
+      "CB": "Cadran en bas",
+      "PH": "Couronne en haut",
+      "PB": "Couronne en bas",
+      "PG": "Couronne à gauche",
+      "PD": "Couronne à droite"
+    },
+    "invalide": {
+      "marche": "Marche : un nombre, ex. +5 ou -3,5.",
+      "amplitude": "Amplitude : un nombre entier entre 0 et 400.",
+      "repere": "Repère : un nombre positif, ex. 0,4."
+    },
+    "marcheMoyenne": "Marche moyenne",
+    "ecartMax": "Écart entre positions",
+    "amplitudePlat": "Amplitude à plat",
+    "amplitudePendu": "Amplitude pendue",
+    "chute": "Chute plat → pendu",
+    "repereMax": "Repère max",
+    "courbe": "Courbe avant / après",
+    "profil": "Tolérances",
+    "profils": {
+      "standard": "Standard atelier",
+      "chronometre": "Chronomètre",
+      "vintage": "Vintage"
+    },
+    "toleranceResume": "Moyenne {min} à +{max} s/j · écart ≤ {ecart} s/j · amplitude pendue ≥ {ampl}°",
+    "import": {
+      "bouton": "Importer un CSV",
+      "moment": "Importer dans",
+      "entetes": "Fichier non reconnu : il faut au moins une colonne « position » et une colonne « marche » ou « amplitude ».",
+      "vide": "Le fichier est vide.",
+      "aucune": "Aucune position reconnue dans le fichier (CH, CB, PH, PB, PG, PD ou DU, DD, CU, CD, CL, CR).",
+      "ok": "{n} position(s) importée(s) dans « {moment} »."
+    },
+    "etancheite": {
+      "titre": "Test d'étanchéité",
+      "pression": "Pression (bar)",
+      "ok": "Réussi",
+      "echec": "Échec",
+      "methode": "Méthode (ex. air, eau)",
+      "note": "Remarque",
+      "ajouter": "Ajouter le test",
+      "ajoute": "Test enregistré.",
+      "aucun": "Aucun test.",
+      "pressionInvalide": "Pression invalide."
+    }
+  },
+  "photos": {
+    "photo": "Photo",
+    "indisponible": "Visible une fois connecté",
+    "type": "Type",
+    "legende": "Légende (facultatif)",
+    "legendeAide": "Ex. : rayure sur la lunette à 3 h",
+    "types": {
+      "reception": "Réception",
+      "diagnostic": "Diagnostic",
+      "apres": "Après réparation",
+      "piece": "Pièce",
+      "autre": "Autre"
+    },
+    "prendre": "Prendre ou choisir des photos",
+    "compression": "Compression… ({n})",
+    "deposerAide": "Sur ordinateur : glissez-déposez les photos dans ce cadre. Elles sont réduites à 2000 px et la localisation GPS est supprimée.",
+    "illisible": "Image illisible : {nom}",
+    "ajoutees": "{n} photo(s) ajoutée(s).",
+    "enAttente": "{n} photo(s) en attente d'envoi (envoi automatique au retour du réseau)",
+    "pasEncoreEnvoyee": "Pas encore envoyée",
+    "comparer": "Comparer avant / après",
+    "aucune": "Aucune photo pour cette réparation.",
+    "receptionProtegee": "Les photos de réception prouvent l'état de la montre au dépôt : seul l'atelier peut les retirer.",
+    "supprimee": "Photo supprimée.",
+    "supprimer": "Supprimer la photo",
+    "reessayer": "Réessayer maintenant",
+    "erreurEnvoi": "Dernier essai d'envoi : {detail}"
+  },
+  "portail": {
+    "introuvableTitre": "Suivi de réparation",
+    "introuvable": "Ce lien n'est plus valable (réparation rendue il y a longtemps, ou lien remplacé). Contactez l'atelier.",
+    "erreur": "Le suivi est momentanément indisponible. Réessayez dans quelques minutes.",
+    "reparation": "Réparation",
+    "recueLe": "reçue le {date}",
+    "prete": "Votre montre est prête : vous pouvez venir la chercher.",
+    "datePromise": "Date prévue : {date}",
+    "rendueLe": "Rendue le {date}",
+    "etapes": "Étapes de la réparation",
+    "devis": "Devis",
+    "devisAccord": "Merci de donner votre accord à l'atelier (téléphone, email ou sur place) pour que les travaux commencent.",
+    "controles": "Contrôles après réparation",
+    "etancheite": "Test d'étanchéité : {bar} bar — {resultat}",
+    "confidentialite": "Page privée : seule la personne qui a ce lien peut la voir. Vos coordonnées n'y figurent pas.",
+    "lienSuivi": "Suivi en ligne pour le client",
+    "ouvrir": "Ouvrir",
+    "copier": "Copier le lien",
+    "lienCopie": "Lien copié.",
+    "nouveauLien": "Nouveau lien",
+    "nouveauLienAide": "L'ancien lien et le QR déjà imprimé ne marcheront plus.",
+    "confirmerNouveauLien": "Remplacer le lien",
+    "lienRegenere": "Nouveau lien créé : réimprimez le bon si besoin.",
+    "relances": "Relances de retrait",
+    "relancesDetail": "{n} (dernière le {date})"
   }
 }

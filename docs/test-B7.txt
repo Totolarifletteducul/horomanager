@@ -1,0 +1,74 @@
+TESTER L'ÉTAPE B7 (PHOTOS)
+==========================
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+1. METTRE LA BASE À JOUR (migration 0018 : photos de réception protégées)
+-------------------------------------------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0018_photos.sql » puis « Migrations a jour. »
+
+2. RELANCER LES SERVICES
+------------------------
+Le stockage des photos (RustFS) doit maintenant autoriser l'app (réglage CORS
+ajouté dans docker-compose.yml) : « up -d » recrée ce qu'il faut.
+
+    docker compose up -d
+    docker compose restart api powersync
+
+3. TESTS DE L'API (41 tests)
+----------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu : « OK (41 tests, … ) ».
+
+Pas de nouveau paquet pour l'app : recharger la page dans Chrome
+(Ctrl+Maj+R pour être sûr d'avoir la nouvelle version).
+
+
+4. AJOUTER DES PHOTOS (compte horloger@demo.local, dans CHROME)
+---------------------------------------------------------------
+[ ] Ouvrir une réparation -> onglet « Photos ».
+[ ] Glisser-déposer 2 photos depuis l'explorateur Windows dans le cadre
+    pointillé -> « 2 photo(s) ajoutée(s) », elles apparaissent sous leur type.
+[ ] Bouton « Prendre ou choisir des photos » -> choisir une photo.
+[ ] Cliquer une photo -> elle s'agrandit, avec légende et auteur.
+[ ] Console RustFS http://localhost:9001 (identifiants S3_ACCESS_KEY /
+    S3_SECRET_KEY du fichier .env) -> le bucket contient les fichiers .jpg.
+    Leur taille : quelques centaines de Ko au plus (réduits à 2000 px).
+
+5. HORS-LIGNE
+-------------
+[ ] Couper le réseau (Outil synchro ou mode avion), ajouter une photo :
+    elle s'affiche tout de suite avec un petit nuage barré et le message
+    « 1 photo(s) en attente d'envoi ».
+[ ] Rétablir le réseau : dans les 20 secondes, le nuage disparaît.
+[ ] Ouvrir la réparation dans Edge (autre poste) : les photos s'affichent.
+
+6. COMPARAISON ET BON DE DÉPÔT
+------------------------------
+[ ] Ajouter une photo « Réception » et une photo « Après réparation » ->
+    bouton « Comparer avant / après » : les deux côte à côte.
+[ ] « Imprimer le bon » : les photos de réception (4 au plus) figurent dans
+    le bloc « État à la réception ».
+
+7. PROTECTION DES PHOTOS DE RÉCEPTION (compte comptoir@demo.local)
+-------------------------------------------------------------------
+[ ] Agrandir une photo « Réception » : pas de bouton « Supprimer ».
+[ ] Une photo « Diagnostic » : le bouton est là.
+[ ] Compte horloger : il peut supprimer une photo de réception.
+
+8. TÉLÉPHONE (facultatif, même réseau Wi-Fi que le PC)
+------------------------------------------------------
+L'app de téléphone arrive à l'étape C3. En attendant, la caméra s'ouvre
+déjà quand on touche « Prendre ou choisir des photos » sur une tablette
+ou un téléphone qui affiche l'app.
+
+Si tout est coché :
+
+    git add .
+    git commit -m "B7 photos"

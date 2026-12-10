@@ -1,0 +1,53 @@
+TESTER L'ÉTAPE B8 (TABLEAU DE BORD)
+===================================
+
+Rien à mettre à jour côté serveur : pas de migration, pas de nouveau paquet.
+Recharger simplement la page dans Chrome (Ctrl+Maj+R).
+
+
+1. TABLEAU DE BORD (compte horloger@demo.local)
+-----------------------------------------------
+[ ] Page d'accueil : tuiles « Montres à l'atelier », En retard, Bloquée,
+    Devis sans réponse, Prête non retirée, et le délai moyen de réception à
+    restitution (30 derniers jours). Un clic sur une tuile ouvre la liste filtrée.
+[ ] Sous les tuiles : le nombre de montres par statut (Reçue … Prête).
+[ ] « À faire aujourd'hui » : pièces à commander (lien vers le stock), devis
+    à relancer, clients à appeler (téléphone cliquable), réparations en retard.
+[ ] « Prêtes, pas encore retirées » : avec le nombre de jours (en rouge après 7 j).
+[ ] « Charge par horloger » : réparations en cours et heures restantes.
+[ ] « Les plus fréquentes » : marques et calibres des 12 derniers mois.
+[ ] Le compte horloger ne voit PAS les chiffres du mois ni le bouton d'export.
+
+2. CHIFFRES (compte proprio@demo.local)
+---------------------------------------
+[ ] « Chiffres du mois » : chiffre d'affaires TTC (avoirs déduits), nombre
+    de factures, panier moyen, % de devis acceptés sur 90 jours.
+[ ] « Temps vendu / temps réel » : apparaît quand une facture contient une
+    prestation du catalogue avec un temps standard ET que le chrono a servi.
+    Pour l'essayer : chrono 20 min sur une réparation, facture avec la
+    prestation « Pile » (ou autre), émettre -> une ligne apparaît.
+
+3. HORS-LIGNE
+-------------
+[ ] Couper le réseau (Outil synchro) : le tableau de bord reste complet et se
+    met à jour quand on change un statut.
+
+4. RECHERCHE GLOBALE (Ctrl+K)
+-----------------------------
+[ ] Taper un bout de n° de fiche, de n° de série, un nom, un téléphone :
+    résultats immédiats.
+[ ] Taper une référence ou un calibre de pièce (ex. 2824) : rubrique
+    « Pièces » -> clic = fiche de la pièce.
+
+5. EXPORT DES DONNÉES (compte proprio@demo.local)
+-------------------------------------------------
+[ ] Bouton « Exporter toutes les données » -> fichier
+    horomanager-export-AAAA-MM-JJ.zip.
+[ ] Double-cliquer le ZIP dans l'explorateur Windows : un CSV par table
+    (clients.csv, reparations.csv…) qui s'ouvre dans Excel avec les accents,
+    et donnees.json (tout, en un fichier).
+
+Si tout est coché :
+
+    git add .
+    git commit -m "B8 tableau de bord"

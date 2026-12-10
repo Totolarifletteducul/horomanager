@@ -9,11 +9,12 @@ import { modifier } from '../donnees'
 import { choisirBlocPaiement, formaterIban, ibanValide, normaliserIban } from '../facturation'
 import { lireMontant } from '../format'
 import { t } from '../i18n'
+import { PROFILS_DEFAUT, profilsAtelier, type Tolerance } from '../mesures'
 import { role } from '../session'
 
 type Atelier = { id: string; nom: string; pays: string; devise: string; taux_tva: number; iban: string | null; numero_tva: string | null
   taux_horaire_centimes: number | null; delai_paiement_jours: number; validite_devis_jours: number; mentions_legales: string | null }
-const { data } = useQuery<Atelier>('SELECT id, nom, pays, devise, taux_tva, iban, numero_tva, taux_horaire_centimes, delai_paiement_jours, validite_devis_jours, mentions_legales FROM ateliers LIMIT 1')
+const { data } = useQuery<Atelier & { profils_tolerance: string | null; relances_actives: number; relances_jours: string; emails_statut: number }>('SELECT id, nom, pays, devise, taux_tva, iban, numero_tva, taux_horaire_centimes, delai_paiement_jours, validite_devis_jours, mentions_legales, profils_tolerance, relances_actives, relances_jours, emails_statut FROM ateliers LIMIT 1')
 const a = computed(() => data.value[0] ?? null)
 const proprio = computed(() => role.value === 'proprietaire')
 
@@ -45,6 +46,49 @@ async function enregistrer() {
       taux_horaire_centimes: horaire, delai_paiement_jours: delai, validite_devis_jours: validite, mentions_legales: f.value.mentions.trim() || null })
   notifier('succes', n ? t('reparations.enregistre') : t('reparations.rienAModifier'))
 }
+
+// ----- Tolérances des mesures de réglage ----------------------------------
+const CHAMPS_TOL: (keyof Tolerance)[] = ['moyenne_min', 'moyenne_max', 'ecart_max', 'marche_position_min', 'marche_position_max',
+  'amplitude_min_plat', 'amplitude_min_pendu', 'chute_max', 'repere_max']
+const tol = ref<Record<string, Record<string, string>>>({})
+watch(a, (v) => {
+  const p = profilsAtelier(v?.profils_tolerance)
+  tol.value = Object.fromEntries(Object.entries(p).map(([nom, x]) => [nom, Object.fromEntries(CHAMPS_TOL.map((c) => [c, String(x[c])]))]))
+}, { immediate: true })
+async function enregistrerTolerances() {
+  const v = a.value
+  if (!v) return
+  const resultat: Record<string, Tolerance> = {}
+  for (const [nom, champs] of Object.entries(tol.value)) {
+    const x = Object.fromEntries(CHAMPS_TOL.map((c) => [c, Number(String(champs[c]).replace(',', '.'))])) as unknown as Tolerance
+    if (CHAMPS_TOL.some((c) => !Number.isFinite(x[c])) || x.moyenne_min > x.moyenne_max || x.marche_position_min > x.marche_position_max) {
+      return notifier('erreur', t('parametres.toleranceInvalide', { profil: nom }))
+    }
+    resultat[nom] = x
+  }
+  const n = await modifier('ateliers', v.id, { profils_tolerance: v.profils_tolerance }, { profils_tolerance: JSON.stringify(resultat) })
+  notifier('succes', n ? t('reparations.enregistre') : t('reparations.rienAModifier'))
+}
+// ----- Emails aux clients ----------------------------------------------------------
+const em = ref({ emails_statut: false, relances_actives: true, relances_jours: '7,30,90' })
+watch(a, (v) => {
+  if (v) em.value = { emails_statut: !!v.emails_statut, relances_actives: !!v.relances_actives, relances_jours: v.relances_jours ?? '7,30,90' }
+}, { immediate: true })
+async function enregistrerEmails() {
+  const v = a.value
+  if (!v) return
+  const jours = em.value.relances_jours.split(',').map((x) => x.trim()).filter(Boolean)
+  if (!jours.length || jours.length > 6 || jours.some((j) => !/^\d{1,3}$/.test(j))) return notifier('erreur', t('parametres.relancesInvalides'))
+  const n = await modifier('ateliers', v.id,
+    { emails_statut: v.emails_statut ? 1 : 0, relances_actives: v.relances_actives ? 1 : 0, relances_jours: v.relances_jours },
+    { emails_statut: em.value.emails_statut ? 1 : 0, relances_actives: em.value.relances_actives ? 1 : 0,
+      relances_jours: [...new Set(jours.map(Number))].sort((x, y) => x - y).join(',') })
+  notifier('succes', n ? t('reparations.enregistre') : t('reparations.rienAModifier'))
+}
+
+function reinitialiserTolerances() {
+  tol.value = Object.fromEntries(Object.entries(PROFILS_DEFAUT).map(([nom, x]) => [nom, Object.fromEntries(CHAMPS_TOL.map((c) => [c, String(x[c])]))]))
+}
 </script>
 
 <template>
@@ -68,6 +112,37 @@ async function enregistrer() {
     <Bouton v-if="proprio" @click="enregistrer">{{ t('commun.enregistrer') }}</Bouton>
     <p v-else class="aide">{{ t('parametres.reserveProprio') }}</p>
   </section>
+
+  <section v-if="a" class="carte">
+    <h2>{{ t('parametres.emails') }}</h2>
+    <fieldset :disabled="!proprio">
+      <label class="case"><input v-model="em.emails_statut" type="checkbox" />{{ t('parametres.emailsStatut') }}</label>
+      <label class="case"><input v-model="em.relances_actives" type="checkbox" />{{ t('parametres.relancesActives') }}</label>
+      <label class="champ">{{ t('parametres.relancesJours') }}<input v-model="em.relances_jours" placeholder="7, 30, 90" /></label>
+      <p class="aide">{{ t('parametres.emailsAide') }}</p>
+    </fieldset>
+    <Bouton v-if="proprio" @click="enregistrerEmails">{{ t('commun.enregistrer') }}</Bouton>
+  </section>
+
+  <section v-if="a" class="carte">
+    <h2>{{ t('parametres.tolerances') }}</h2>
+    <p class="aide">{{ t('parametres.tolerancesAide') }}</p>
+    <div class="defile">
+      <table class="tol">
+        <thead><tr><th></th><th v-for="(_, nom) in tol" :key="nom">{{ t(`mesures.profils.${nom}`) }}</th></tr></thead>
+        <tbody>
+          <tr v-for="c in CHAMPS_TOL" :key="c">
+            <th>{{ t(`parametres.tol.${c}`) }}</th>
+            <td v-for="(champs, nom) in tol" :key="nom"><input v-model="champs[c]" inputmode="decimal" :disabled="!proprio" :aria-label="`${nom} ${c}`" /></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div v-if="proprio" class="boutons">
+      <Bouton variante="secondaire" @click="reinitialiserTolerances">{{ t('parametres.valeursParDefaut') }}</Bouton>
+      <Bouton @click="enregistrerTolerances">{{ t('commun.enregistrer') }}</Bouton>
+    </div>
+  </section>
 </template>
 
 <style scoped>
@@ -77,4 +152,12 @@ fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: colu
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.8rem; }
 .champ { display: flex; flex-direction: column; gap: 0.3rem; font-weight: 550; }
 input, textarea { min-height: var(--tactile); padding: 0.45rem 0.7rem; border: 1px solid var(--bord); border-radius: var(--rayon); background: var(--surface); font: inherit; font-weight: 400; }
+.carte + .carte { margin-top: 1rem; }
+.defile { overflow-x: auto; }
+.tol { border-collapse: collapse; }
+.tol th, .tol td { padding: 0.25rem 0.4rem; text-align: left; }
+.tol input { width: 6rem; text-align: right; }
+.boutons { display: flex; gap: 0.5rem; }
+.case { display: flex; gap: 0.6rem; align-items: center; min-height: var(--tactile); }
+.case input { width: 22px; height: 22px; min-height: 0; }
 </style>

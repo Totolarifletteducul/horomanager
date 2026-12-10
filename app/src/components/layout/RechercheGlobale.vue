@@ -13,7 +13,7 @@ const ouverte = defineModel<boolean>('ouverte', { default: false })
 const db = usePowerSync()
 const router = useRouter()
 
-interface Resultat { type: 'reparations' | 'clients' | 'montres'; id: string; titre: string; detail: string; statut?: string }
+interface Resultat { type: 'reparations' | 'clients' | 'montres' | 'pieces'; id: string; titre: string; detail: string; statut?: string }
 const saisie = ref('')
 const resultats = ref<Resultat[]>([])
 let compteur = 0
@@ -25,7 +25,7 @@ watch(saisie, async (texte) => {
   const ce = ++compteur
   if (q.length < 2 || !db?.value) { resultats.value = []; return }
   const motif = `%${q}%`
-  const [reps, clis, mons] = await Promise.all([
+  const [reps, clis, mons, pcs] = await Promise.all([
     db.value.getAll<{ id: string; numero: string | null; statut: string; demande_client: string | null; marque: string | null; modele: string | null }>(
       `SELECT r.id, r.numero, r.statut, r.demande_client, m.marque, m.modele
          FROM reparations r LEFT JOIN montres m ON m.id = r.montre_id
@@ -41,6 +41,9 @@ watch(saisie, async (texte) => {
         WHERE marque LIKE ?1 OR modele LIKE ?1 OR reference LIKE ?1 OR numero_serie LIKE ?1
            OR replace(replace(replace(upper(numero_serie), ' ', ''), '-', ''), '.', '') LIKE ?2
         ORDER BY marque LIMIT 8`, [motif, `%${normaliserSerie(q)}%`]),
+    db.value.getAll<{ id: string; designation: string; reference: string | null; emplacement: string | null }>(
+      `SELECT id, designation, reference, emplacement FROM pieces
+        WHERE reference LIKE ?1 OR designation LIKE ?1 OR calibres_compatibles LIKE ?1 ORDER BY designation LIMIT 6`, [motif]),
   ])
   if (ce !== compteur) return   // une frappe plus récente a déjà relancé la recherche
   resultats.value = [
@@ -50,6 +53,7 @@ watch(saisie, async (texte) => {
       detail: [c.telephone, c.email].filter(Boolean).join(' — ') })),
     ...mons.map((m) => ({ type: 'montres' as const, id: m.id, titre: [m.marque, m.modele].filter(Boolean).join(' '),
       detail: [m.reference, m.numero_serie].filter(Boolean).join(' — ') })),
+    ...pcs.map((p) => ({ type: 'pieces' as const, id: p.id, titre: p.designation, detail: [p.reference, p.emplacement].filter(Boolean).join(' — ') })),
   ]
 })
 
@@ -57,10 +61,11 @@ function ouvrir(r: Resultat) {
   ouverte.value = false
   if (r.type === 'clients') router.push(`/clients/${r.id}`)
   else if (r.type === 'montres') router.push(`/montres/${r.id}`)
+  else if (r.type === 'pieces') router.push(`/stock/${r.id}`)
   else router.push(`/reparations/${r.id}`)
 }
 
-const groupes = ['reparations', 'clients', 'montres'] as const
+const groupes = ['reparations', 'clients', 'montres', 'pieces'] as const
 </script>
 
 <template>

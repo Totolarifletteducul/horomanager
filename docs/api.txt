@@ -98,6 +98,8 @@ POST /api/powersync/upload
 ---------
 
 POST /api/photos/presign
+  (étape B7) "photo_id" facultatif : la clé devient atelier/réparation/photo_id.jpg,
+  celle que l'app a déjà enregistrée hors-ligne dans photos.cle_s3.
   En-tête : Authorization: Bearer <jeton_acces>
   Corps : {"reparation_id": "<uuid>", "taille_octets": 250000, "type": "image/jpeg"}
   Réponse :
@@ -142,7 +144,16 @@ POST /api/documents/{type}/{id}/envoyer      type = devis | facture | avoir
   Développement : les emails arrivent dans Mailpit (http://localhost:8025).
 
 
-6. DIVERS
+6. TÂCHES PLANIFIÉES (ÉTAPE B9)
+-------------------------------
+
+Pas une route : le conteneur « taches » lance api/bin/taches.php toutes les
+5 minutes (avis « devis prêt » / « montre prête », relances de retrait).
+À la main : docker compose exec api php bin/taches.php
+Journal : docker compose logs taches
+
+
+7. DIVERS
 ---------
 
 GET /api/health

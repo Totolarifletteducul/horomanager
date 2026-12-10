@@ -15,6 +15,14 @@ const proxy = {
     ws: true,
     rewrite: (chemin: string) => chemin.replace(/^\/powersync/, ''),
   },
+  // Photos : les adresses pré-signées de l'API visent http://localhost:5173/<bucket>/…
+  // Vite transmet au stockage RustFS SANS changer l'en-tête Host (il fait partie
+  // de la signature) ni le chemin. Même adresse que l'app : pas de CORS.
+  // Le nom doit être celui du bucket (S3_BUCKET, par défaut horomanager-photos).
+  '/horomanager-photos': {
+    target: 'http://localhost:9000',
+    changeOrigin: false,
+  },
 }
 
 export default defineConfig({
@@ -44,8 +52,11 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 5173, proxy },
-  preview: { port: 4173, proxy },
+  // Port fixe : si 5173 est déjà pris (un autre Vite ouvert), Vite s'arrête avec
+  // un message au lieu de passer en silence sur 5174 (les adresses des photos et
+  // l'autorisation de l'API visent 5173).
+  server: { port: 5173, strictPort: true, proxy },
+  preview: { port: 4173, strictPort: true, proxy },
   // PowerSync contient des « web workers » et du WebAssembly (SQLite) :
   // Vite ne doit pas les pré-assembler (recommandation officielle PowerSync).
   optimizeDeps: { exclude: ['@powersync/web'] },

@@ -16,6 +16,7 @@
     "@powersync/shared-internals": "^1.6.1",
     "@powersync/vue": "^0.7.0",
     "@powersync/web": "^2.7.2",
+    "chart.js": "^4.6.3",
     "pdfkit": "^0.21.0",
     "qrcode": "^1.5.4",
     "swissqrbill": "^4.4.4",

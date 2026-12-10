@@ -1,0 +1,47 @@
+METTRE À JOUR LE PC POUR B6, B7, B8 ET B9 EN UNE FOIS
+=====================================================
+
+Les fichiers de ces 4 étapes sont déjà dans le dossier du projet.
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+Docker Desktop doit être ouvert (« Engine running »).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+1. Base de données (applique 0017, 0018 et 0019 d'un coup) :
+
+    docker compose exec postgres bash /db/migrer.sh
+
+   Attendu : trois lignes « -> migration 0017… », « 0018… », « 0019… »,
+   puis « Migrations a jour. »
+
+2. Services (crée le nouveau conteneur « taches », règle RustFS pour les photos) :
+
+    docker compose up -d
+    docker compose restart api powersync
+
+3. Tests de l'API :
+
+    docker compose exec api vendor/bin/phpunit
+
+   Attendu : « OK (43 tests, … ) ».
+
+4. App : arrêter Vite (Ctrl+C dans sa fenêtre), puis dans cette fenêtre-là :
+
+    cd app
+    npm install
+    npm run dev
+
+   (npm install ajoute Chart.js pour la courbe des mesures.)
+   Recharger Chrome avec Ctrl+Maj+R.
+
+5. Vérifier étape par étape, dans l'ordre :
+   docs/test-B6.txt  (mesures de réglage)
+   docs/test-B7.txt  (photos)            -> sauter ses points 1 à 3, déjà faits
+   docs/test-B8.txt  (tableau de bord)
+   docs/test-B9.txt  (portail, relances) -> sauter ses points 1 à 3, déjà faits
+
+6. Quand tout est bon, un seul enregistrement suffit :
+
+    cd ..
+    git add .
+    git commit -m "B6 a B9 mesures photos tableau de bord portail"

@@ -33,6 +33,8 @@ export async function demarrerSynchro(): Promise<void> {
     enAttente.value = (await db.getUploadQueueStats()).count
   }, 1000)
   if (!horsLigneSimule.value) await connecter()
+  // File des photos (chargée à part : elle n'est utile qu'une fois connecté)
+  import('./photos/file').then((f) => f.demarrerFilePhotos()).catch(() => undefined)
 }
 
 export async function ouvrirSession(nouvelle: SessionLocale): Promise<void> {
@@ -60,6 +62,7 @@ export async function fermerSession(): Promise<boolean> {
   if (count > 0 && !window.confirm(t('connexion.confirmerPerte', { n: count }))) return false
   clearInterval(minuterie)
   minuterie = undefined
+  await import('./photos/file').then((f) => f.arreterFilePhotos(true)).catch(() => undefined)
   await effacerTout()
   await seDeconnecter().catch(() => undefined)
   session.value = null

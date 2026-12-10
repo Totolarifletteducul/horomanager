@@ -1,0 +1,88 @@
+TESTER L'ÉTAPE B6 (MESURES DE RÉGLAGE)
+======================================
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+
+1. METTRE LA BASE À JOUR (migration 0017 : profils de tolérances)
+-----------------------------------------------------------------
+    docker compose exec postgres bash /db/migrer.sh
+
+Attendu : « -> migration 0017_tolerances.sql » puis « Migrations a jour. »
+
+2. REDÉMARRER POWERSYNC (nouvelles colonnes)
+--------------------------------------------
+    docker compose restart powersync
+
+3. TESTS DE L'API (40 tests)
+----------------------------
+    docker compose exec api vendor/bin/phpunit
+
+Attendu : « OK (40 tests, … ) ».
+
+4. NOUVEAU PAQUET DE L'APP (Chart.js, pour la courbe)
+-----------------------------------------------------
+Arrêter Vite (Ctrl+C dans sa fenêtre), puis dans cette fenêtre-là :
+
+    cd app
+    npm install
+    npm run dev
+
+Recharger la page dans Chrome.
+
+
+5. SAISIE (compte horloger@demo.local)
+--------------------------------------
+[ ] Ouvrir une réparation « En réparation » -> onglet « Mesures ».
+[ ] Grille « Avant » : cliquer dans CH / Marche, taper +12, Tab, 230, Tab,
+    0,6, Tab -> on passe à CB. Remplir les 6 positions SANS la souris.
+[ ] Les cases hors tolérance sont en rouge (ex. amplitude 230 à plat),
+    les bonnes en vert. Sous la grille : marche moyenne, écart, amplitudes,
+    chute plat → pendu, repère max, colorés aussi.
+[ ] Taper « abc » ou une amplitude de 450 -> message rouge, la case revient.
+[ ] Recharger la page : tout est encore là.
+
+6. COURBE ET PROFIL
+-------------------
+[ ] Remplir la grille « Après » -> la courbe montre marche (gauche, s/j) et
+    amplitude (droite, °), avant en pointillés, après en trait plein.
+[ ] Changer « Tolérances » de Standard atelier à Chronomètre -> des cases
+    passent au rouge (tolérances plus serrées).
+
+7. IMPORT CSV
+-------------
+[ ] Créer un fichier texte « mesures.csv » avec ces 4 lignes :
+        Position;Marche;Amplitude;Repère
+        CH;+3;292;0,1
+        PH;-1;258;0,3
+        PG;+2;255;0,2
+[ ] « Importer dans : Après » -> « Importer un CSV » -> choisir le fichier ->
+    « 3 position(s) importée(s) », la grille et la courbe se mettent à jour.
+[ ] Un fichier sans colonne « position » -> message « Fichier non reconnu ».
+
+8. ÉTANCHÉITÉ
+-------------
+[ ] Ajouter un test : 10 bar, Réussi, méthode « air » -> il s'affiche.
+
+9. BON DE RESTITUTION
+---------------------
+[ ] Passer la réparation à « Prête » (contrôle qualité), puis bouton
+    « Bon de restitution » : mesures après (tableau 6 positions + synthèse),
+    étanchéité, garantie, signature « Montre récupérée en bon état ».
+[ ] Les mesures « avant » n'y figurent pas.
+
+10. PARAMÈTRES (compte proprio@demo.local)
+------------------------------------------
+[ ] Paramètres -> « Tolérances des mesures de réglage » : tableau des 3
+    profils. Changer « Marche moyenne max » du standard à 10 -> Enregistrer ->
+    dans l'onglet Mesures, une marche moyenne de +12 passe au rouge.
+[ ] « Revenir aux valeurs par défaut » puis Enregistrer.
+[ ] Compte comptoir : la grille est en lecture seule.
+
+Si tout est coché :
+
+    cd ..
+    git add .
+    git commit -m "B6 mesures de reglage"
