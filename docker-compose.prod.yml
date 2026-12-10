@@ -137,13 +137,18 @@ services:
       S3_REGION: ${S3_REGION:?manque dans .env}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?manque dans .env}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?manque dans .env}
-      # Emails : SMTP Infomaniak ; l'expéditeur doit être la boîte authentifiée
+      # Emails : SMTP Infomaniak. Connexion avec la boîte (MAIL_ADRESSE) ;
+      # l'expéditeur vu par les clients est MAIL_EXPEDITEUR s'il est rempli
+      # (un ALIAS de cette boîte, ex. contact@…), sinon la boîte elle-même.
+      # MAIL_EXPEDITEUR rempli = adresse « ne pas répondre » (MAIL_SANS_REPONSE) :
+      # pas d'adresse de réponse, « merci de ne pas répondre » + coordonnées de l'atelier.
       SMTP_HOST: ${SMTP_HOST:-mail.infomaniak.com}
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_SECURE: ${SMTP_SECURE:-ssl}
       SMTP_USER: ${MAIL_ADRESSE:?manque dans .env}
       SMTP_PASSWORD: ${SMTP_PASSWORD:?manque dans .env}
-      MAIL_FROM: ${MAIL_ADRESSE}
+      MAIL_FROM: ${MAIL_EXPEDITEUR:-${MAIL_ADRESSE}}
+      MAIL_SANS_REPONSE: ${MAIL_EXPEDITEUR:+1}
       MAIL_FROM_NOM: ${MAIL_FROM_NOM:-HoroManager Pro}
       URL_PORTAIL: https://suivi.${DOMAINE}/suivi
     volumes:

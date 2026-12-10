@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// Paramètres de l'atelier : facturation, prestations, emails, infos données
+// Paramètres de l'atelier : coordonnées, facturation, prestations, emails, infos données
 // au client, tolérances des mesures. Modifiable par le propriétaire.
 import { useQuery } from '@powersync/vue'
 import { computed, ref, watch } from 'vue'
 import CataloguePrestations from '../components/parametres/CataloguePrestations.vue'
+import CoordonneesAtelier from '../components/parametres/CoordonneesAtelier.vue'
 import Bouton from '../components/ui/Bouton.vue'
 import { notifier } from '../composables/notifications'
 import { modifier } from '../donnees'
@@ -106,6 +107,8 @@ function reinitialiserTolerances() {
 
 <template>
   <h1>{{ t('menu.parametres') }}</h1>
+  <CoordonneesAtelier :proprio="proprio" />
+
   <section v-if="a" class="carte">
     <h2>{{ t('parametres.facturation') }}</h2>
     <p class="aide">{{ a.nom }} · {{ a.pays }} · {{ a.devise }}</p>

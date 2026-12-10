@@ -139,4 +139,35 @@ final class DocumentsTest extends TestApi
         $this->emettre($jeton, $sansEmail);
         $this->assertSame(422, $this->envoyer($jeton, 'facture', $sansEmail)->getStatusCode());
     }
+
+    public function testAdresseNePasRepondre(): void
+    {
+        $jeton = $this->connecter('comptoir@demo.local');
+        [, $facture] = $this->creerFacture($jeton);
+        $this->emettre($jeton, $facture);
+
+        // Sans MAIL_EXPEDITEUR (MAIL_SANS_REPONSE vide) : réponse à l'atelier, pas de mention
+        putenv('MAIL_SANS_REPONSE=');
+        Courriel::$memoire = [];
+        $this->assertSame(200, $this->envoyer($jeton, 'facture', $facture)->getStatusCode());
+        $this->assertStringNotContainsString('ne pas répondre', Courriel::$memoire[0]['texte']);
+
+        putenv('MAIL_SANS_REPONSE=1');
+        try {
+            Courriel::$memoire = [];
+            $this->assertSame(200, $this->envoyer($jeton, 'facture', $facture)->getStatusCode());
+            $mail = Courriel::$memoire[0];
+            $this->assertNull($mail['repondre_a'], 'aucune adresse de réponse');
+            $this->assertStringContainsString('merci de ne pas répondre', $mail['texte']);
+            $this->assertStringContainsString('Pour nous contacter :', $mail['texte'], 'coordonnées de l’atelier à la place');
+
+            // Avis automatique, dans la langue du client
+            [$sujet, $texte] = \Horo\Modeles::rendre('montre_prete', ['langue' => 'de', 'prenom' => 'Anna', 'marque' => 'Omega',
+                'atelier' => 'Atelier', 'telephone' => '+41 22 000 00 00', 'atelier_email' => 'atelier@exemple.ch'], 'https://suivi.test/suivi');
+            $this->assertStringContainsString('Bitte antworten Sie nicht', $texte);
+            $this->assertStringContainsString('Kontakt: +41 22 000 00 00 · atelier@exemple.ch', $texte);
+        } finally {
+            putenv('MAIL_SANS_REPONSE=');
+        }
+    }
 }

@@ -1,0 +1,135 @@
+ÉTAPE E2 — MONTRES : SUPPRIMER, CHANGER DE PROPRIÉTAIRE ; COORDONNÉES DE L'ATELIER
+==============================================================================
+
+Ce que E2 ajoute :
+  1. Fiche montre > « Supprimer » : pour une montre saisie par erreur, SANS
+     réparation. Propriétaire seulement.
+  2. Fiche montre > « Changer de propriétaire » : la montre passe chez un autre
+     client avec son historique. Case « Déplacer aussi les réparations en cours »
+     (cochée d'office) pour une montre saisie sous le mauvais client.
+     Les réparations terminées ou facturées restent au nom de l'ancien client.
+     Propriétaire seulement (vérifié aussi par la base).
+     « Modifier la montre » ne permet plus de changer le client.
+  3. Paramètres > « Coordonnées de l'atelier » : nom, adresse, téléphone, email,
+     site web, horaires — affichés sur les bons, devis, factures et le suivi en
+     ligne. L'email est l'adresse où répondent les clients.
+  4. Réception, étape 3 : message quand le catalogue de prestations est vide.
+  5. Serveur : les emails aux clients (devis prêt, montre prête, relances,
+     devis/factures envoyés) partent de contact@horomanager.com, alias de la
+     boîte proprio@horomanager.com, en adresse « ne pas répondre » : pas
+     d'adresse de réponse, et en bas « Message automatique : merci de ne pas
+     répondre à cet email. Pour nous contacter : téléphone · email de l'atelier ».
+     (Réglage MAIL_EXPEDITEUR du fichier .env du serveur.) Les commandes aux
+     fournisseurs gardent l'email de l'atelier comme adresse de réponse.
+
+Une commande par ligne, dans la fenêtre PowerShell du projet (pas celle de Vite).
+Docker Desktop doit être ouvert (« Engine running »).
+
+
+A. METTRE À JOUR LE PC                                                     [PC]
+
+    cd "C:\Users\Benja\Documents\Application perso\HOROmanager public serv\Claude gestion horomanager"
+
+1. Base de données :
+
+    docker compose exec postgres bash /db/migrer.sh
+
+   Attendu : « -> migration 0021_montres_proprietaire.sql » puis « Migrations a jour. »
+
+2. Services :
+
+    docker compose restart api powersync
+
+3. Tests de l'API :
+
+    docker compose exec api vendor/bin/phpunit
+
+   Attendu : « OK (56 tests, … ) ».
+
+4. Tests de sécurité de la base :
+
+    docker compose exec -T postgres psql -U postgres -d horomanager -f /db/tests/test_securite.sql
+
+   Attendu : « Tous les tests sont passés. »
+
+5. Chrome : http://localhost:5173, recharger avec Ctrl+Maj+R.
+
+
+B. VÉRIFIER (compte proprio@demo.local / demo1234, sauf mention)          [PC]
+
+1. Supprimer une montre saisie par erreur
+   - Ouvrir un client > « Nouvelle montre » : créer une montre « Test ».
+   - Sur sa fiche : bouton rouge « Supprimer » > confirmer.
+     Attendu : retour sur la fiche du client, la montre a disparu.
+   - Sur une montre qui a des réparations : « Supprimer » est grisé, avec le
+     message « Suppression impossible : cette montre a des réparations… ».
+
+2. Changer de propriétaire
+   - Ouvrir une montre qui a une réparation en cours.
+   - « Changer de propriétaire » : choisir un autre client. La case « Déplacer
+     aussi les réparations en cours (n) » est cochée ; si la montre a des
+     réparations terminées, un texte dit qu'elles restent chez l'ancien client.
+   - « Déplacer la montre ». Attendu : le bloc Propriétaire montre le nouveau
+     client ; la réparation en cours est à son nom (ouvrir la réparation) ;
+     sur la fiche de l'ancien client, la montre n'apparaît plus, ses anciennes
+     réparations et factures si.
+   - « Modifier la montre » : le choix du client n'y est plus (texte qui
+     renvoie au bouton « Changer de propriétaire »).
+
+3. Rôles
+   - Avec horloger@demo.local puis comptoir@demo.local : sur une fiche montre,
+     ni « Changer de propriétaire » ni « Supprimer ».
+
+4. Coordonnées de l'atelier
+   - Paramètres > « Coordonnées de l'atelier » (en haut) : changer le téléphone
+     et les horaires, Enregistrer.
+   - Imprimer un bon de dépôt et ouvrir un suivi en ligne : les nouvelles
+     coordonnées y sont.
+
+5. Réception sans prestation
+   - (Facultatif : seulement si un atelier n'a aucune prestation.) Étape 3 :
+     message « Aucune prestation dans votre catalogue… ».
+
+
+C. METTRE EN LIGNE (quand tout B est bon)                           [PC puis SERVEUR]
+
+    git add .
+
+    git commit -m "E2 : supprimer une montre, changer de proprietaire, coordonnees de l'atelier"
+
+    git push
+
+    ssh ubuntu@200.234.76.32
+
+    cd ~/horomanager
+
+   Expéditeur des emails aux clients (une seule fois) : ajouter la ligne au .env
+
+    echo "MAIL_EXPEDITEUR=contact@horomanager.com" >> .env
+
+    grep MAIL_EXPEDITEUR .env
+
+   Attendu : une seule ligne « MAIL_EXPEDITEUR=contact@horomanager.com ».
+   (Si tu en vois deux, garde la bonne : nano .env, supprimer l'autre, Ctrl+O, Entrée, Ctrl+X.)
+
+    bash production/deploy.sh
+
+   Attendu à la fin : « Version … en ligne. »
+
+   Puis sur https://app.horomanager.com (ton compte propriétaire) :
+   - Paramètres > Coordonnées de l'atelier : vérifier le nom, l'adresse, le
+     téléphone. Email de contact : l'adresse où les clients peuvent t'écrire
+     (imprimée sur les bons et factures, et donnée en bas des emails) — PAS
+     contact@horomanager.com, qui est l'adresse « ne pas répondre ». Si tu n'en
+     veux pas, laisse vide : les clients auront le téléphone.
+   - Essai d'envoi : Paramètres > Emails aux clients, cocher « Avis automatiques
+     « devis prêt » et « montre prête » » puis Enregistrer, si ce n'est pas fait. Créer un client de test avec TON adresse Gmail, une
+     réception, puis passer la réparation en « Prête » (contrôle qualité).
+     Dans les 5 minutes, un email arrive de « <nom de l'atelier> » avec
+     l'adresse contact@horomanager.com, et se termine par « Message
+     automatique : merci de ne pas répondre à cet email. Pour nous contacter :
+     … ». Dans Gmail : ⋮ > « Afficher l'original », Ctrl+F « proprio » : ne
+     doit rien trouver dans les lignes From / Reply-To.
+     (Si un client répond quand même, sa réponse arrive dans la boîte
+     proprio@horomanager.com, puisque contact@ en est un alias.)
+     Ensuite, annuler la réparation de test et anonymiser le client de test.

@@ -20,6 +20,8 @@ final class Modeles
             'horaires' => 'Horaires : %s',
             'fin' => 'Meilleures salutations,',
             'ref' => 'Réparation %s',
+            'auto' => 'Message automatique : merci de ne pas répondre à cet email.',
+            'contact' => 'Pour nous contacter : %s',
         ],
         'de' => [
             'bonjour' => 'Guten Tag %s,',
@@ -31,6 +33,8 @@ final class Modeles
             'horaires' => 'Öffnungszeiten: %s',
             'fin' => 'Freundliche Grüsse',
             'ref' => 'Reparatur %s',
+            'auto' => 'Automatische Nachricht: Bitte antworten Sie nicht auf diese E-Mail.',
+            'contact' => 'Kontakt: %s',
         ],
         'it' => [
             'bonjour' => 'Buongiorno %s,',
@@ -42,6 +46,8 @@ final class Modeles
             'horaires' => 'Orari: %s',
             'fin' => 'Cordiali saluti,',
             'ref' => 'Riparazione %s',
+            'auto' => 'Messaggio automatico: la preghiamo di non rispondere a questa email.',
+            'contact' => 'Per contattarci: %s',
         ],
         'en' => [
             'bonjour' => 'Hello %s,',
@@ -53,6 +59,8 @@ final class Modeles
             'horaires' => 'Opening hours: %s',
             'fin' => 'Kind regards,',
             'ref' => 'Repair %s',
+            'auto' => 'This is an automated message: please do not reply to this email.',
+            'contact' => 'To contact us: %s',
         ],
     ];
 
@@ -86,6 +94,19 @@ final class Modeles
         $adresse = array_filter([$c['atelier'] ?? null, $c['adresse'] ?? null,
             trim(($c['code_postal'] ?? '') . ' ' . ($c['ville'] ?? '')) ?: null, $c['telephone'] ?? null]);
         array_push($lignes, '', $l['fin'], ...$adresse);
+        if (Courriel::sansReponse()) {
+            array_push($lignes, '', '—', $l['auto']);
+            $contact = self::contactAtelier($c['telephone'] ?? null, $c['atelier_email'] ?? null);
+            if ($contact !== '') {
+                $lignes[] = sprintf($l['contact'], $contact);
+            }
+        }
         return [sprintf($sujet, $c['atelier'] ?? ''), implode("\n", $lignes)];
+    }
+
+    /** « téléphone · email » de l'atelier (ce qui existe). */
+    public static function contactAtelier(?string $telephone, ?string $email): string
+    {
+        return implode(' · ', array_filter([trim((string) $telephone), trim((string) $email)], static fn (string $x) => $x !== ''));
     }
 }

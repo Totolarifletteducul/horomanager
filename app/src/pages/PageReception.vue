@@ -15,7 +15,7 @@ import { db } from '../powersync/db'
 import { enregistrerPaiement, MODES_PAIEMENT, type ModePaiement } from '../actionsFacturation'
 import { infosClientDefaut } from '../mesures'
 import { ETAT_VIDE, proposerDatePromise, type EtatReception } from '../reparations'
-import { session } from '../session'
+import { role, session } from '../session'
 
 const route = useRoute()
 const router = useRouter()
@@ -143,6 +143,10 @@ async function enregistrer() {
           <option v-for="p in prestations" :key="p.id" :value="p.id">{{ p.libelle }} ({{ formaterMontant(p.prix_centimes) }})</option>
         </select>
       </label>
+      <p v-if="!prestations.length" class="aide">
+        {{ t('reception.aucunePrestation') }}
+        <RouterLink v-if="role === 'proprietaire'" to="/parametres">{{ t('menu.parametres') }}</RouterLink>
+      </p>
       <label class="champ">{{ t('reparations.demande') }}<textarea v-model="demande" rows="3" :placeholder="t('reception.demandeAide')"></textarea></label>
     </section>
 

@@ -274,3 +274,30 @@ Il remplace une app HTML + Firebase en production, qui sera migrée puis arrêt�
             prestations.ts), propriétaire seulement, désactiver au lieu de supprimer,
             « Ajouter les prestations courantes ». 'prestations' ajouté à
             TABLES_AUTORISEES (donnees.ts).
+- [x] E2  Montres et coordonnées : écrit le 10.12.2026 (113 tests Vitest, 56 PHPUnit,
+          sécurité OK sur base neuve, build OK ; essayé dans Chrome) — VÉRIFIÉ sur le PC
+          le 10.12.2026 (56 PHPUnit, 12 sécurité ; écrans essayés par Claude dans le
+          navigateur intégré, refus serveur constaté), puis déployé (partie C). Migration 0021 :
+          - changer le propriétaire d'une montre : propriétaire seulement (triggers
+            montres_changement_client / reparations_changement_client, fonction
+            app_membre_est_proprietaire) ; les réparations en cours peuvent suivre
+            (case cochée d'office), jamais une réparation rendue/annulée ou avec une
+            facture émise ; client d'une réparation = client de sa montre ; factures
+            en brouillon déplacées avec leur réparation (app). « Modifier la montre »
+            ne change plus le client. actionsMontres.ts, ModaleChangerProprietaire.vue ;
+          - supprimer une montre sans réparation (propriétaire ; la clé étrangère
+            refuse sinon) : ModaleSupprimerMontre.vue ;
+          - Paramètres > Coordonnées de l'atelier (nom, adresse, téléphone, email,
+            site web, horaires) : CoordonneesAtelier.vue ; l'email de l'atelier est
+            imprimé sur les documents et donné en bas des emails aux clients (jamais
+            l'adresse « ne pas répondre ») ;
+          - réception : message quand le catalogue de prestations est vide.
+          - production : MAIL_EXPEDITEUR (facultatif, .env) = adresse d'expédition des
+            emails aux clients, ALIAS de la boîte MAIL_ADRESSE (Infomaniak refuse un
+            expéditeur qui n'est ni la boîte ni un alias) ; vide = la boîte. Rempli =
+            adresse « ne pas répondre » (MAIL_SANS_REPONSE=1 par le compose) : pas de
+            Reply-To, pied « Message automatique : merci de ne pas répondre… Pour nous
+            contacter : téléphone · email de l'atelier » (Modeles.php fr/de/it/en,
+            Documents.php) ; les commandes fournisseurs gardent le Reply-To de
+            l'atelier. Choix de Benjamin : contact@horomanager.com en « ne pas
+            répondre ». Les alertes du serveur partent toujours de la boîte.

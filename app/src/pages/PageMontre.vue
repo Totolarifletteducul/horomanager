@@ -1,17 +1,22 @@
 <script setup lang="ts">
 // Fiche montre : caractéristiques, propriétaire, historique de ses réparations,
-// alerte si une réparation précédente est encore sous garantie.
+// alerte si une réparation précédente est encore sous garantie. Le propriétaire
+// de l'atelier peut changer le client de la montre, ou la supprimer si elle n'a
+// aucune réparation (saisie par erreur).
 import { useQuery } from '@powersync/vue'
-import { ArrowLeft, Pencil, ShieldCheck } from '@lucide/vue'
+import { ArrowLeft, ArrowRightLeft, Pencil, ShieldCheck, Trash2 } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { nomComplet } from '../clients'
 import FormulaireMontre from '../components/montres/FormulaireMontre.vue'
+import ModaleChangerProprietaire from '../components/montres/ModaleChangerProprietaire.vue'
+import ModaleSupprimerMontre from '../components/montres/ModaleSupprimerMontre.vue'
 import BadgeStatut from '../components/ui/BadgeStatut.vue'
 import Bouton from '../components/ui/Bouton.vue'
 import TableauTriable from '../components/ui/TableauTriable.vue'
 import { aujourdhui, formaterDate } from '../format'
 import { t } from '../i18n'
+import { role } from '../session'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -33,6 +38,15 @@ const sousGarantie = computed(() =>
 )
 
 const edition = ref(false)
+const deplacement = ref(false)
+const suppression = ref(false)
+const proprio = computed(() => role.value === 'proprietaire')
+const nomClient = computed(() => (montre.value ? nomComplet({ prenom: montre.value.client_prenom as string, nom: String(montre.value.client_nom ?? '') }) : ''))
+const libelleMontre = computed(() => (montre.value ? `${montre.value.marque} ${montre.value.modele ?? ''}`.trim() : ''))
+function apresSuppression() {
+  const client = montre.value?.client_id
+  router.push(client ? `/clients/${client}` : '/montres')
+}
 const colonnes = computed(() => [
   { cle: 'numero', titre: 'N°' }, { cle: 'statut', titre: t('reparations.statut') },
   { cle: 'recue_le', titre: t('reparations.recueLe') }, { cle: 'rendue_le', titre: t('reparations.rendueLe') },
@@ -47,8 +61,15 @@ const colonnes = computed(() => [
   <template v-else>
     <div class="entete">
       <h1>{{ montre.marque }} {{ montre.modele }}</h1>
-      <Bouton variante="secondaire" @click="edition = true"><Pencil :size="18" aria-hidden="true" />{{ t('montres.modifier') }}</Bouton>
+      <div class="actions">
+        <Bouton variante="secondaire" @click="edition = true"><Pencil :size="18" aria-hidden="true" />{{ t('montres.modifier') }}</Bouton>
+        <Bouton v-if="proprio" variante="secondaire" @click="deplacement = true"><ArrowRightLeft :size="18" aria-hidden="true" />{{ t('montres.deplacer.titre') }}</Bouton>
+        <Bouton v-if="proprio" variante="danger" :desactive="reparations.length > 0" :title="reparations.length ? t('montres.supprimer.aide') : undefined" @click="suppression = true">
+          <Trash2 :size="18" aria-hidden="true" />{{ t('montres.supprimer.bouton') }}
+        </Bouton>
+      </div>
     </div>
+    <p v-if="proprio && reparations.length" class="aide aide-droite">{{ t('montres.supprimer.aide') }}</p>
 
     <div v-if="sousGarantie" class="garantie" role="alert">
       <ShieldCheck :size="26" aria-hidden="true" />
@@ -92,12 +113,17 @@ const colonnes = computed(() => [
       </TableauTriable>
     </section>
     <FormulaireMontre v-model:ouverte="edition" :montre="montre" @ouvrir-existante="(mid) => router.push(`/montres/${mid}`)" />
+    <ModaleChangerProprietaire v-if="proprio" v-model:ouverte="deplacement" :montre-id="montre.id" :client-actuel-id="String(montre.client_id)"
+      :client-actuel-nom="nomClient" :nb-reparations="reparations.length" />
+    <ModaleSupprimerMontre v-if="proprio" v-model:ouverte="suppression" :montre-id="montre.id" :libelle="libelleMontre" @supprimee="apresSuppression" />
   </template>
 </template>
 
 <style scoped>
 .retour { display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 0.5rem; min-height: var(--tactile); }
 .entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.aide-droite { text-align: right; margin: 0 0 0.8rem; }
 .garantie {
   display: flex; gap: 0.8rem; align-items: flex-start; margin-bottom: 1rem; padding: 0.9rem 1rem;
   border: 2px solid var(--succes); border-radius: var(--rayon-grand); background: var(--surface);

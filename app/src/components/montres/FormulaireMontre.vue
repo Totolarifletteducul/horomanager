@@ -90,7 +90,9 @@ async function enregistrer() {
 <template>
   <Modale v-model:ouverte="ouverte" :titre="montre ? t('montres.modifier') : t('montres.nouvelle')" large>
     <form class="grille" @submit.prevent="enregistrer">
-      <ChoixClient v-model="f.client_id" :libelle="t('montres.proprietaire')" />
+      <!-- En modification, le propriétaire ne se change pas ici : bouton « Changer de propriétaire » de la fiche -->
+      <ChoixClient v-if="!montre" v-model="f.client_id" :libelle="t('montres.proprietaire')" />
+      <p v-else class="aide">{{ t('montres.deplacer.ailleurs') }}</p>
       <p v-if="erreurs.client" class="erreur">{{ erreurs.client }}</p>
       <div class="ligne2">
         <div class="champ">

@@ -236,7 +236,27 @@
     "caracteristiques": "Caractéristiques",
     "historique": "Historique des réparations de cette montre",
     "sousGarantie": "Encore sous garantie",
-    "sousGarantieDetail": "La réparation {numero} est garantie jusqu'au {date}. Vérifiez si le problème est couvert avant de faire un devis."
+    "sousGarantieDetail": "La réparation {numero} est garantie jusqu'au {date}. Vérifiez si le problème est couvert avant de faire un devis.",
+    "deplacer": {
+      "titre": "Changer de propriétaire",
+      "actuel": "Propriétaire actuel : {nom}.",
+      "nouveau": "Nouveau propriétaire",
+      "avecEnCours": "Déplacer aussi les réparations en cours ({n}) — montre saisie sous le mauvais client",
+      "restent": "{n} réparation(s) terminée(s) ou facturée(s) restent au nom de {nom}, avec leurs factures.",
+      "choisir": "Choisissez le nouveau propriétaire.",
+      "meme": "C'est déjà le propriétaire de cette montre.",
+      "fait": "Montre déplacée ({n} réparation(s) en cours avec elle).",
+      "bouton": "Déplacer la montre",
+      "ailleurs": "Pour changer le propriétaire : bouton « Changer de propriétaire » sur la fiche de la montre (propriétaire de l'atelier)."
+    },
+    "supprimer": {
+      "titre": "Supprimer la montre",
+      "bouton": "Supprimer",
+      "confirmer": "Supprimer définitivement « {montre} » ? À faire seulement pour une montre saisie par erreur.",
+      "aide": "Suppression impossible : cette montre a des réparations. Pour une montre vendue ou mal attribuée, utilisez « Changer de propriétaire ».",
+      "impossible": "Cette montre a des réparations : elle ne peut pas être supprimée.",
+      "fait": "Montre supprimée."
+    }
   },
   "reparations": {
     "statut": "Statut",
@@ -309,7 +329,8 @@
     "erreurClient": "Choisissez un client.",
     "erreurMontre": "Choisissez ou ajoutez une montre.",
     "erreurPrix": "Prix invalide (ex. : 180 ou 180.50).",
-    "acompte": "Acompte versé (facultatif)"
+    "acompte": "Acompte versé (facultatif)",
+    "aucunePrestation": "Aucune prestation dans votre catalogue : le propriétaire les ajoute dans Paramètres > Prestations."
   },
   "etat": {
     "rayures_boite": "Rayures sur la boîte",
@@ -637,6 +658,22 @@
         "temps": "Temps : un nombre entier de minutes.",
         "garantie": "Garantie : un nombre de mois entre 0 et 120."
       }
+    },
+    "coordonnees": {
+      "titre": "Coordonnées de l'atelier",
+      "aide": "Affichées sur les bons, devis, factures et le suivi en ligne du client.",
+      "nom": "Nom de l'atelier",
+      "adresse": "Adresse",
+      "codePostal": "Code postal",
+      "ville": "Ville",
+      "telephone": "Téléphone",
+      "email": "Email de contact",
+      "siteWeb": "Site web",
+      "emailAide": "L'adresse où les clients peuvent vous écrire : imprimée sur les bons, devis et factures, et donnée en bas des emails automatiques.",
+      "horaires": "Horaires",
+      "horairesAide": "Ex. du mardi au vendredi 9h–12h, 14h–18h30",
+      "emailInvalide": "Adresse email invalide.",
+      "nomRequis": "Le nom de l'atelier est obligatoire."
     }
   },
   "stock": {

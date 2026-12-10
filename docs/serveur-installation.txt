@@ -306,6 +306,9 @@ B11. Le fichier des réglages et mots de passe (.env)                        [SE
                                   Service Mail > horomanager.com > l'adresse >
                                   onglet Appareils > Ajouter un appareil
                                   (nom « Serveur HoroManager », mot de passe généré)
+     - facultatif, ligne « MAIL_EXPEDITEUR= » : l'adresse d'expédition vue par les
+       clients si ce n'est pas la boîte, ex. contact@horomanager.com. Ce doit
+       être un ALIAS de la boîte MAIL_ADRESSE (sinon Infomaniak refuse l'envoi).
      - si le mot de passe mail contient un des caractères  $  #  espace  ou  " :
        entoure-le de guillemets simples, ex.  SMTP_PASSWORD='mon$mot de passe'
      - si l'étape A3 a montré une autre adresse de stockage : corrige aussi

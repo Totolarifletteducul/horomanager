@@ -5,6 +5,7 @@ namespace Horo\Routes;
 
 use Horo\ApiErreur;
 use Horo\Courriel;
+use Horo\Modeles;
 use Horo\Db;
 use Horo\Http;
 use Horo\Limiteur;
@@ -54,16 +55,16 @@ final class Documents
 
         $doc = Db::pourAtelier($s['atelier_id'], $s['membre_id'], static function (PDO $pdo) use ($type, $id): array|false {
             $sql = match ($type) {
-                'devis' => "SELECT d.numero, d.statut, c.email, c.prenom, c.nom, a.nom AS atelier, a.email AS atelier_email
+                'devis' => "SELECT d.numero, d.statut, c.email, c.prenom, c.nom, a.nom AS atelier, a.email AS atelier_email, a.telephone AS atelier_telephone
                               FROM devis d JOIN reparations r ON r.id = d.reparation_id JOIN clients c ON c.id = r.client_id
                               JOIN ateliers a ON a.id = d.atelier_id WHERE d.id = :id",
-                'facture' => "SELECT f.numero, f.statut, c.email, c.prenom, c.nom, a.nom AS atelier, a.email AS atelier_email
+                'facture' => "SELECT f.numero, f.statut, c.email, c.prenom, c.nom, a.nom AS atelier, a.email AS atelier_email, a.telephone AS atelier_telephone
                                 FROM factures f JOIN clients c ON c.id = f.client_id
                                 JOIN ateliers a ON a.id = f.atelier_id WHERE f.id = :id",
-                'avoir' => "SELECT v.numero, v.statut, c.email, c.prenom, c.nom, a.nom AS atelier, a.email AS atelier_email
+                'avoir' => "SELECT v.numero, v.statut, c.email, c.prenom, c.nom, a.nom AS atelier, a.email AS atelier_email, a.telephone AS atelier_telephone
                               FROM avoirs v JOIN factures f ON f.id = v.facture_id JOIN clients c ON c.id = f.client_id
                               JOIN ateliers a ON a.id = v.atelier_id WHERE v.id = :id",
-                'commande' => "SELECT c.numero, c.statut, f.email, NULL AS prenom, f.nom, a.nom AS atelier, a.email AS atelier_email
+                'commande' => "SELECT c.numero, c.statut, f.email, NULL AS prenom, f.nom, a.nom AS atelier, a.email AS atelier_email, a.telephone AS atelier_telephone
                                  FROM commandes_fournisseurs c JOIN fournisseurs f ON f.id = c.fournisseur_id
                                  JOIN ateliers a ON a.id = c.atelier_id WHERE c.id = :id",
             };
@@ -101,6 +102,13 @@ final class Documents
             . ($message !== '' ? $message . "\n\n" : '')
             . "Meilleures salutations,\n{$doc['atelier']}"
             . ($doc['atelier_email'] ? "\n{$doc['atelier_email']}" : '');
+        // Adresse « ne pas répondre » : le client le lit ; le fournisseur, lui, doit pouvoir confirmer la commande
+        $reponseAttendue = $type === 'commande';
+        if (Courriel::sansReponse() && !$reponseAttendue) {
+            $contact = Modeles::contactAtelier($doc['atelier_telephone'] ?? null, $doc['atelier_email'] ?? null);
+            $texte .= "\n\n—\nMessage automatique : merci de ne pas répondre à cet email."
+                . ($contact !== '' ? "\nPour nous contacter : {$contact}" : '');
+        }
         Courriel::envoyer(
             $doc['email'],
             "{$nomDoc} {$doc['numero']} — {$doc['atelier']}",
@@ -108,6 +116,7 @@ final class Documents
             [['nom' => "{$doc['numero']}.pdf", 'contenu' => $pdf, 'type' => 'application/pdf']],
             $doc['atelier_email'] ?: null,
             $doc['atelier'],
+            $reponseAttendue,
         );
 
         if ($type === 'facture') {
